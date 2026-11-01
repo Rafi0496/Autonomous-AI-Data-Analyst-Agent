@@ -66,7 +66,9 @@ CARD_STYLE: Dict[str, Any] = {
     "border_radius": RADIUS_LG,
     "padding": "1.5rem",
     "border": "none",
-    "transition": "box-shadow 150ms ease, transform 150ms ease",
+    "transition": "transform var(--dur-hover) var(--ease-out)",
+    "_hover": {"transform": "translateY(-1px)"},
+    "_active": {"transform": "scale(0.98)"},
 }
 
 CARD_SM_STYLE: Dict[str, Any] = {
@@ -75,7 +77,9 @@ CARD_SM_STYLE: Dict[str, Any] = {
     "border_radius": RADIUS_MD,
     "padding": "1rem",
     "border": "none",
-    "transition": "box-shadow 150ms ease, transform 150ms ease",
+    "transition": "transform var(--dur-hover) var(--ease-out)",
+    "_hover": {"transform": "translateY(-1px)"},
+    "_active": {"transform": "scale(0.98)"},
 }
 
 INSET_CONTAINER_STYLE: Dict[str, Any] = {
@@ -95,12 +99,13 @@ PRIMARY_BTN_STYLE: Dict[str, Any] = {
     "cursor": "pointer",
     "padding": "0.6rem 1.25rem",
     "box_shadow": "none",
-    "transition": "background-color 150ms ease, transform 150ms ease",
+    "transition": "transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
     "_hover": {
         "background_color": ACCENT_HOVER,
+        "transform": "translateY(-1px)",
     },
     "_active": {
-        "transform": "translateY(1px)",
+        "transform": "scale(0.97)",
     },
     "_focus_visible": {
         "outline": f"2px solid {ACCENT_COLOR}",
@@ -117,12 +122,13 @@ SECONDARY_BTN_STYLE: Dict[str, Any] = {
     "font_weight": "500",
     "cursor": "pointer",
     "padding": "0.6rem 1.25rem",
-    "transition": "box-shadow 150ms ease, transform 150ms ease",
+    "transition": "transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
     "_hover": {
-        "box_shadow": SHADOW_RAISED_SM,
+        "transform": "translateY(-1px)",
     },
     "_active": {
         "box_shadow": SHADOW_INSET,
+        "transform": "scale(0.97)",
     },
     "_focus_visible": {
         "outline": f"2px solid {ACCENT_COLOR}",

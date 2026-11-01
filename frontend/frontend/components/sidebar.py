@@ -47,8 +47,17 @@ def sidebar_nav_item(label: str, icon: str, route: str, tab_id: str) -> rx.Compo
         _hover={
             "box_shadow": rx.cond(is_active, SHADOW_INSET, SHADOW_RAISED_SM),
             "color": TEXT_COLOR,
+            "transform": "translateY(-1px)",
         },
-        transition="box-shadow 150ms ease, background-color 150ms ease",
+        _active={
+            "transform": "scale(0.97)",
+        },
+        transition="transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
+        class_name=rx.cond(is_active, "sidebar-nav-item active", "sidebar-nav-item"),
+        custom_attrs={
+            "data-route": route,
+            "aria-current": rx.cond(is_active, "page", "false"),
+        },
         width="100%",
     )
 
@@ -116,8 +125,12 @@ def recent_job_item(job: RecentJobModel) -> rx.Component:
             _hover={
                 "background_color": SURFACE_COLOR,
                 "box_shadow": SHADOW_RAISED_SM,
+                "transform": "translateY(-1px)",
             },
-            transition="box-shadow 150ms ease, background-color 150ms ease",
+            _active={
+                "transform": "scale(0.97)",
+            },
+            transition="transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
             width="100%",
         ),
         href="/dashboard",
@@ -195,8 +208,9 @@ def sidebar() -> rx.Component:
                         padding="0.45rem",
                         cursor="pointer",
                         border="none",
-                        _hover={"box_shadow": SHADOW_INSET},
-                        transition="box-shadow 150ms ease",
+                        _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
+                        _active={"transform": "scale(0.97)"},
+                        transition="transform var(--dur-hover) var(--ease-out)",
                         custom_attrs={
                             "aria-expanded": rx.cond(AppState.sidebar_collapsed, "false", "true"),
                             "aria-label": rx.cond(AppState.sidebar_collapsed, "Expand sidebar", "Collapse sidebar"),

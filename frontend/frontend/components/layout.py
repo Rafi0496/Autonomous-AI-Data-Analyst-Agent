@@ -206,8 +206,9 @@ def top_status_bar() -> rx.Component:
                 box_shadow=SHADOW_RAISED_SM,
                 cursor="pointer",
                 on_click=[rx.call_script("window.__toggleThemeInstant?.();"), AppState.toggle_theme],
-                _hover={"box_shadow": SHADOW_INSET},
-                transition="box-shadow 150ms ease",
+                _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
+                _active={"transform": "scale(0.97)"},
+                transition="transform var(--dur-hover) var(--ease-out)",
                 title="Toggle light/dark theme",
             ),
             rx.cond(
@@ -322,8 +323,9 @@ def landing_navbar() -> rx.Component:
                     box_shadow=SHADOW_RAISED_SM,
                     cursor="pointer",
                     on_click=[rx.call_script("window.__toggleThemeInstant?.();"), AppState.toggle_theme],
-                    _hover={"box_shadow": SHADOW_INSET},
-                    transition="box-shadow 150ms ease",
+                    _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
+                    _active={"transform": "scale(0.97)"},
+                    transition="transform var(--dur-hover) var(--ease-out)",
                     title="Toggle theme",
                 ),
 
@@ -393,7 +395,8 @@ def landing_layout(content: rx.Component) -> rx.Component:
             margin="0 auto",
             padding_x="1.5rem",
             padding_bottom="4rem",
-            class_name="landing-page-container",
+            class_name="landing-page-container page-transition",
+            key="page-landing",
         ),
         auth_modal(),
         background_color="transparent",
@@ -418,7 +421,7 @@ def app_layout(page_title: str, content: rx.Component, max_width: str = "820px")
             sidebar(),
             rx.vstack(
                 top_status_bar(),
-                # Centered content column (max ~820px)
+                # Centered content column with enter transition (max ~820px)
                 rx.box(
                     content,
                     width="100%",
@@ -426,7 +429,8 @@ def app_layout(page_title: str, content: rx.Component, max_width: str = "820px")
                     margin="0 auto",
                     padding_x="1.5rem",
                     padding_bottom="3rem",
-                    class_name="neu-page-container",
+                    class_name="neu-page-container page-transition",
+                    key=f"page-{page_title.lower().replace(' ', '-')}",
                 ),
                 auth_modal(),
                 width="100%",

@@ -292,7 +292,7 @@ def render_insight_card(ins: InsightModel) -> rx.Component:
                     border_radius=RADIUS_SM,
                     padding="0.3rem 0.65rem",
                     cursor="pointer",
-                    transition="all 150ms ease",
+                    transition="transform var(--dur-hover) var(--ease-out)",
                 ),
                 rx.button(
                     rx.hstack(
@@ -317,7 +317,7 @@ def render_insight_card(ins: InsightModel) -> rx.Component:
                     border_radius=RADIUS_SM,
                     padding="0.3rem 0.65rem",
                     cursor="pointer",
-                    transition="all 150ms ease",
+                    transition="transform var(--dur-hover) var(--ease-out)",
                 ),
                 spacing="2",
                 align_items="center",

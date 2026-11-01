@@ -2,9 +2,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
 
 :root {
-  /* Default: Cosmic Obsidian & Violet Dark Mode (Matches ColorOS fluid wallpaper) */
+  /* Motion Design Tokens (Single Source of Truth) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 100ms;     /* button press */
+  --dur-hover: 150ms;     /* hover/focus color/opacity */
+  --dur-page: 200ms;      /* tab/page content enter */
+  --dur-overlay: 180ms;   /* modals, dropdowns, popovers */
+  --dur-stagger: 30ms;    /* per-item stagger step */
+
+  /* Default: Cosmic Obsidian & Violet Dark Mode */
   --bg: #070312;
-  --surface: rgba(18, 11, 36, 0.75);
+  --surface: #100a22;
   
   /* Semantic Text Tokens for Dark Theme */
   --text-primary: #F8FAFC;
@@ -31,13 +39,13 @@
   --accent-subtle: rgba(99, 102, 241, 0.16);
   --accent-text: #FFFFFF;
 
-  /* Fluid Tonal Shadows */
+  /* Fluid Tonal Shadows (Simplified Max 2 layers with small blur) */
   --shadow-dark: #030108;
   --shadow-light: rgba(99, 102, 241, 0.12);
-  --shadow-raised: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 1px 1px rgba(255, 255, 255, 0.08);
-  --shadow-raised-sm: 0 6px 18px -4px rgba(0, 0, 0, 0.45), 0 0 1px 1px rgba(255, 255, 255, 0.06);
-  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 0 1px 1px rgba(255, 255, 255, 0.05);
-  --shadow-inset-deep: inset 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 0 1px 1px rgba(255, 255, 255, 0.05);
+  --shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(255, 255, 255, 0.05);
+  --shadow-raised-sm: 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(255, 255, 255, 0.04);
+  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-inset-deep: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 1px rgba(255, 255, 255, 0.05);
 
   /* Supporting Pastel Palette for Dark Theme */
   --color-sage: #9DBFA8;
@@ -111,9 +119,9 @@ body[data-theme="light"],
 body:has(.theme-light),
 [data-theme="light"],
 .theme-light {
-  /* Light Theme - Clean Crisp Pure White with Liquid Glass Accents */
-  --bg: #FFFFFF;
-  --surface: rgba(255, 255, 255, 0.92);
+  /* Light Theme - Clean Crisp Solid White */
+  --bg: #F8F9FA;
+  --surface: #FFFFFF;
 
   --text-primary: #0F172A;
   --text-secondary: #475569;
@@ -139,10 +147,10 @@ body:has(.theme-light),
 
   --shadow-dark: rgba(15, 23, 42, 0.08);
   --shadow-light: #FFFFFF;
-  --shadow-raised: 0 12px 28px -6px rgba(0, 0, 0, 0.07), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
-  --shadow-raised-sm: 0 4px 12px -3px rgba(0, 0, 0, 0.06), 0 1px 3px -1px rgba(0, 0, 0, 0.03);
-  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.05), inset 0 0 1px 1px rgba(0, 0, 0, 0.04);
-  --shadow-inset-deep: inset 0 3px 6px rgba(0, 0, 0, 0.08), inset 0 0 1px 1px rgba(0, 0, 0, 0.05);
+  --shadow-raised: 0 4px 14px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --shadow-raised-sm: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --shadow-inset: inset 0 1px 3px rgba(15, 23, 42, 0.04), inset 0 0 1px rgba(15, 23, 42, 0.03);
+  --shadow-inset-deep: inset 0 2px 5px rgba(15, 23, 42, 0.06), inset 0 0 1px rgba(15, 23, 42, 0.04);
 
   --color-sage: #9DBFA8;
   --color-sage-subtle: rgba(157, 191, 168, 0.22);
@@ -204,7 +212,7 @@ body:has(.theme-dark),
 .dark {
   /* Dark Theme Explicit Selector */
   --bg: #070312;
-  --surface: rgba(18, 11, 36, 0.75);
+  --surface: #100a22;
   
   --text-primary: #F8FAFC;
   --text-secondary: #CBD5E1;
@@ -230,10 +238,10 @@ body:has(.theme-dark),
 
   --shadow-dark: #030108;
   --shadow-light: rgba(99, 102, 241, 0.12);
-  --shadow-raised: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 1px 1px rgba(255, 255, 255, 0.08);
-  --shadow-raised-sm: 0 6px 18px -4px rgba(0, 0, 0, 0.45), 0 0 1px 1px rgba(255, 255, 255, 0.06);
-  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 0 1px 1px rgba(255, 255, 255, 0.05);
-  --shadow-inset-deep: inset 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 0 1px 1px rgba(255, 255, 255, 0.05);
+  --shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(255, 255, 255, 0.05);
+  --shadow-raised-sm: 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(255, 255, 255, 0.04);
+  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-inset-deep: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 1px rgba(255, 255, 255, 0.05);
 
   --color-sage: #9DBFA8;
   --color-sage-subtle: rgba(157, 191, 168, 0.16);
@@ -311,17 +319,27 @@ body {
   isolation: isolate;
 }
 
-/* Single Fixed Background Layer (Zero Layout Repaints) */
+/* Single Static Background Layer (Zero Layout Repaints, Composited on GPU) */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background-image: var(--bg-pattern);
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover;
   pointer-events: none;
+  transform: translateZ(0);
+  background: radial-gradient(circle at 18% 18%, rgba(99, 102, 241, 0.09) 0%, transparent 40%),
+              radial-gradient(circle at 82% 82%, rgba(217, 70, 239, 0.06) 0%, transparent 40%),
+              linear-gradient(150deg, #070312 0%, #0d061f 55%, #080214 100%);
+}
+
+:root[data-theme="light"] body::before,
+html[data-theme="light"] body::before,
+body[data-theme="light"]::before,
+body:has(.theme-light)::before,
+.theme-light::before {
+  background: radial-gradient(circle at 12% 16%, rgba(244, 214, 222, 0.5) 0%, transparent 45%),
+              radial-gradient(circle at 88% 84%, rgba(210, 228, 250, 0.5) 0%, transparent 45%),
+              linear-gradient(150deg, #FFFFFF 0%, #FAFBFD 50%, #F3F4F8 100%);
 }
 
 .theme-light, .theme-dark {
@@ -359,15 +377,22 @@ body::before {
   box-shadow: var(--shadow-raised) !important;
   border-radius: var(--radius-lg) !important;
   border: 1px solid var(--border-subtle) !important;
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out !important;
+  contain: layout paint;
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out) !important;
 }
 
 .neu-raised:hover,
 .neu-card:hover,
 .landing-feature-card:hover,
 .landing-benchmark-card:hover {
-  transform: translateY(-2px) !important;
-  box-shadow: var(--shadow-raised) !important;
+  transform: translateY(-1px) !important;
+}
+
+.neu-raised:active,
+.neu-card:active,
+.landing-feature-card:active,
+.landing-benchmark-card:active {
+  transform: scale(0.98) !important;
 }
 
 .neu-raised-sm {
@@ -375,12 +400,16 @@ body::before {
   box-shadow: var(--shadow-raised-sm) !important;
   border-radius: var(--radius-md) !important;
   border: 1px solid var(--border-subtle) !important;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out !important;
+  contain: layout paint;
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out) !important;
 }
 
 .neu-raised-sm:hover {
   transform: translateY(-1px) !important;
-  box-shadow: var(--shadow-raised) !important;
+}
+
+.neu-raised-sm:active {
+  transform: scale(0.98) !important;
 }
 
 .neu-inset {
@@ -405,16 +434,17 @@ body::before {
   border: none !important;
   font-weight: 500 !important;
   box-shadow: none !important;
-  transition: background-color 150ms ease, transform 150ms ease !important;
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out) !important;
   cursor: pointer;
 }
 
 .neu-btn-primary:hover {
   background-color: var(--accent-hover) !important;
+  transform: translateY(-1px) !important;
 }
 
 .neu-btn-primary:active {
-  transform: translateY(1px);
+  transform: scale(0.97) !important;
 }
 
 .neu-btn-primary:focus-visible {
@@ -430,16 +460,17 @@ body::before {
   border-radius: var(--radius-md) !important;
   border: none !important;
   font-weight: 500 !important;
-  transition: box-shadow 150ms ease, transform 150ms ease !important;
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out) !important;
   cursor: pointer;
 }
 
 .neu-btn-secondary:hover {
-  box-shadow: var(--shadow-raised-sm) !important;
+  transform: translateY(-1px) !important;
 }
 
 .neu-btn-secondary:active {
   box-shadow: var(--shadow-inset) !important;
+  transform: scale(0.97) !important;
 }
 
 .neu-btn-secondary:focus-visible {
@@ -578,10 +609,9 @@ input::placeholder, textarea::placeholder {
   border: none !important;
 }
 
-/* Sidebar Smooth Collapse & Rail Behavior (150ms ease-out with layout containment) */
+/* Sidebar Smooth Collapse & Rail Behavior (Transform & Opacity, zero width animation) */
 .app-sidebar {
   width: 280px;
-  transition: width 150ms ease-out;
   contain: layout style;
   overflow-x: hidden;
 }
@@ -594,26 +624,30 @@ input::placeholder, textarea::placeholder {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity 120ms ease;
+  transition: opacity var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
   opacity: 1;
+  transform: translateX(0);
   max-width: 190px;
 }
 
 .app-sidebar.collapsed .sidebar-label {
   opacity: 0;
   max-width: 0;
+  transform: translateX(-4px);
   pointer-events: none;
 }
 
 .sidebar-collapsible-section {
-  transition: opacity 120ms ease;
+  transition: opacity var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
   opacity: 1;
+  transform: translateY(0);
   max-height: 600px;
   overflow: hidden;
 }
 
 .app-sidebar.collapsed .sidebar-collapsible-section {
   opacity: 0;
+  transform: translateY(-4px);
   max-height: 0;
   pointer-events: none;
   visibility: hidden;
@@ -839,20 +873,36 @@ div:has(> a[href*="reflex.dev"]) {
   flex-shrink: 0;
 }
 
-/* Fast Page & Section Entrance (Instant 120ms fade, no artificial staggered delay lag) */
-@keyframes fastPageFadeIn {
+/* =====================================================================
+   PAGE & TAB SWITCHING TRANSITIONS (STEP 3)
+   ===================================================================== */
+@keyframes page-enter {
   from {
-    opacity: 0.85;
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.neu-page-container,
-.landing-page-container {
-  animation: fastPageFadeIn 120ms ease-out both;
+.page-transition {
+  animation: page-enter var(--dur-page) var(--ease-out) both;
+  will-change: transform, opacity;
 }
+
+/* Stagger up to 6 child sections / cards */
+.page-transition > * > *:nth-child(-n+6) {
+  animation: page-enter var(--dur-page) var(--ease-out) both;
+}
+
+.page-transition > * > *:nth-child(1) { animation-delay: calc(0 * var(--dur-stagger)); }
+.page-transition > * > *:nth-child(2) { animation-delay: calc(1 * var(--dur-stagger)); }
+.page-transition > * > *:nth-child(3) { animation-delay: calc(2 * var(--dur-stagger)); }
+.page-transition > * > *:nth-child(4) { animation-delay: calc(3 * var(--dur-stagger)); }
+.page-transition > * > *:nth-child(5) { animation-delay: calc(4 * var(--dur-stagger)); }
+.page-transition > * > *:nth-child(6) { animation-delay: calc(5 * var(--dur-stagger)); }
 
 /* Content Visibility Optimization for Long Offscreen Sections */
 #features,
@@ -863,42 +913,122 @@ div:has(> a[href*="reflex.dev"]) {
   contain-intrinsic-size: 600px;
 }
 
-/* Clean Hover & Button Physics (Fast 140ms ease-out) */
+/* Universal Button & Interaction Tactile Feedback (STEP 4) */
+button,
+.neu-button,
+.neu-btn-primary,
+.neu-btn-secondary,
+.neu-icon-button,
 .landing-feature-card,
 .landing-benchmark-card,
-.neu-card,
-.neu-raised {
-  transition: transform 140ms ease-out, box-shadow 140ms ease-out !important;
-}
-
-.landing-feature-card:hover,
-.landing-benchmark-card:hover,
-.neu-card:hover,
-.neu-raised:hover {
-  transform: translateY(-2px) !important;
-}
-
-.landing-feature-card:active,
-.landing-benchmark-card:active,
-.neu-card:active,
-.neu-raised:active {
-  transform: translateY(0px) !important;
-}
-
-/* Button transitions */
-button,
-.neu-button {
-  transition: transform 140ms ease-out, background-color 140ms ease-out !important;
+.sidebar-nav-item,
+[role="button"] {
+  transition: transform var(--dur-hover) var(--ease-out),
+              background-color var(--dur-hover) var(--ease-out),
+              opacity var(--dur-hover) var(--ease-out) !important;
 }
 
 button:hover,
-.neu-button:hover {
+.neu-button:hover,
+.neu-btn-primary:hover,
+.neu-btn-secondary:hover,
+.neu-icon-button:hover,
+.landing-feature-card:hover,
+.landing-benchmark-card:hover,
+.sidebar-nav-item:hover {
   transform: translateY(-1px) !important;
 }
 
 button:active,
-.neu-button:active {
-  transform: translateY(0px) !important;
+.neu-button:active,
+.neu-btn-primary:active,
+.neu-btn-secondary:active,
+.neu-icon-button:active,
+.landing-feature-card:active,
+.landing-benchmark-card:active,
+.sidebar-nav-item:active {
+  transform: scale(0.97) !important;
+  transition-duration: var(--dur-press) !important;
+}
+
+button:focus-visible,
+.neu-button:focus-visible,
+.neu-btn-primary:focus-visible,
+.neu-btn-secondary:focus-visible,
+.neu-icon-button:focus-visible,
+.sidebar-nav-item:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Sidebar Instant Optimistic Navigation (STEP 2) */
+.sidebar-nav-item.active,
+.sidebar-nav-item[aria-current="page"] {
+  background-color: var(--surface) !important;
+  box-shadow: var(--shadow-inset) !important;
+}
+
+.sidebar-nav-item.active .sidebar-label,
+.sidebar-nav-item[aria-current="page"] .sidebar-label {
+  color: var(--text-primary) !important;
+  font-weight: 600 !important;
+}
+
+.sidebar-nav-item.active svg,
+.sidebar-nav-item[aria-current="page"] svg {
+  color: var(--accent) !important;
+}
+
+/* Instant Loading Feedback on Action Buttons (STEP 4) */
+.is-submitting {
+  pointer-events: none !important;
+  opacity: 0.82 !important;
+  transform: scale(0.97) !important;
+  position: relative !important;
+}
+
+.is-submitting::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: neuSpin 600ms linear infinite;
+}
+
+@keyframes neuSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Modals, Dropdowns, Popovers (STEP 4) */
+[role="dialog"],
+.rt-DialogContent,
+.rt-PopoverContent,
+.rt-DropdownMenuContent {
+  animation: overlayEnter var(--dur-overlay) var(--ease-out) both !important;
+  will-change: transform, opacity;
+}
+
+@keyframes overlayEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Chat Message Entrance (STEP 4) */
+.chat-message-bubble {
+  animation: page-enter 150ms var(--ease-out) both;
+  will-change: transform, opacity;
 }
 
 /* Hero CTA Primary Button */
@@ -912,14 +1042,7 @@ button:active,
 .landing-hero-cta a:first-child button:hover,
 .landing-hero-cta a:first-child .neu-button:hover {
   background: var(--accent-hover) !important;
-}
-
-/* Sidebar Navigation Hover */
-.app-sidebar a > div {
-  transition: transform 120ms ease-out, background-color 120ms ease-out !important;
-}
-.app-sidebar a:hover > div {
-  transform: translateX(2px) !important;
+  transform: translateY(-1px) !important;
 }
 
 /* Reduced Motion Accessibility */
@@ -929,6 +1052,7 @@ button:active,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transform: none !important;
+    scroll-behavior: auto !important;
   }
 }
 

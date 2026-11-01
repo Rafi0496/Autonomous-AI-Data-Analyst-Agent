@@ -167,6 +167,7 @@ def render_message_bubble(msg: ChatMessageModel) -> rx.Component:
         ),
         width="100%",
         padding_y="0.35rem",
+        class_name="chat-message-bubble",
     )
 
 

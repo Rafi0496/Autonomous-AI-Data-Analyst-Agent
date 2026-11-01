@@ -368,7 +368,8 @@ def home_page() -> rx.Component:
                             cursor="pointer",
                             width="100%",
                             _hover={"border_color": ACCENT_COLOR},
-                            transition="border-color 150ms ease",
+                            _active={"transform": "scale(0.99)"},
+                            transition="border-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out)",
                         ),
 
                         # Action row below upload box

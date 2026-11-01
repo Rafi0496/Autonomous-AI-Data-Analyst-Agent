@@ -65,8 +65,9 @@ def neu_button(
             "cursor": "pointer",
             "padding": "0.5rem 0.85rem",
             "border_radius": RADIUS_MD,
-            "transition": "all 150ms ease",
-            "_hover": {"color": TEXT_COLOR, "background_color": SURFACE_COLOR},
+            "transition": "transform var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
+            "_hover": {"color": TEXT_COLOR, "background_color": SURFACE_COLOR, "transform": "translateY(-1px)"},
+            "_active": {"transform": "scale(0.97)"},
         }
 
     merged = {**base_style, **props}
@@ -203,7 +204,9 @@ def neu_tabs(
                         SHADOW_RAISED_SM,
                         "none",
                     ),
-                    transition="all 150ms ease",
+                    _hover={"transform": "translateY(-1px)"},
+                    _active={"transform": "scale(0.97)"},
+                    transition="transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
                     on_click=on_select(tab["id"]),
                 )
                 for tab in tabs
@@ -391,8 +394,9 @@ def citation_chip(
         padding="0.25rem 0.55rem",
         cursor="pointer" if on_click else "default",
         on_click=on_click,
-        _hover={"box_shadow": SHADOW_INSET} if on_click else {},
-        transition="box-shadow 150ms ease",
+        _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"} if on_click else {},
+        _active={"transform": "scale(0.97)"} if on_click else {},
+        transition="transform var(--dur-hover) var(--ease-out)",
         display="inline-block",
     )
 
@@ -423,8 +427,9 @@ def hero_input(
                     box_shadow=SHADOW_RAISED_SM,
                     cursor="pointer",
                     on_click=on_attach_file,
-                    _hover={"box_shadow": SHADOW_INSET},
-                    transition="box-shadow 150ms ease",
+                    _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
+                    _active={"transform": "scale(0.97)"},
+                    transition="transform var(--dur-hover) var(--ease-out)",
                     title="Upload dataset",
                     flex_shrink=0,
                 ),

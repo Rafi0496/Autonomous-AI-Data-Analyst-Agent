@@ -89,7 +89,8 @@ def login_page() -> rx.Component:
                                 background_color=rx.cond(AppState.auth_mode == "login", SURFACE_COLOR, "transparent"),
                                 box_shadow=rx.cond(AppState.auth_mode == "login", SHADOW_RAISED_SM, "none"),
                                 on_click=lambda: AppState.set_auth_mode("login"),
-                                transition="all 150ms ease",
+                                _active={"transform": "scale(0.97)"},
+                                transition="transform var(--dur-hover) var(--ease-out)",
                             ),
                             rx.box(
                                 rx.text(
@@ -105,7 +106,8 @@ def login_page() -> rx.Component:
                                 background_color=rx.cond(AppState.auth_mode == "register", SURFACE_COLOR, "transparent"),
                                 box_shadow=rx.cond(AppState.auth_mode == "register", SHADOW_RAISED_SM, "none"),
                                 on_click=lambda: AppState.set_auth_mode("register"),
-                                transition="all 150ms ease",
+                                _active={"transform": "scale(0.97)"},
+                                transition="transform var(--dur-hover) var(--ease-out)",
                             ),
                             spacing="1",
                             align_items="center",
