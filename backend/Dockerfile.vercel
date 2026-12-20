@@ -1,0 +1,40 @@
+# Backend Dockerfile for Vercel Container Runtime (FastAPI + Data Processing Services)
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_ROOT_USER_ACTION=ignore \
+    ENVIRONMENT=production \
+    VERCEL=1 \
+    PORT=80
+
+# Create dedicated virtual environment
+ENV VIRTUAL_ENV=/opt/venv
+RUN python -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+# Install system dependencies (build tools, libpq for PostgreSQL)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy and install python dependencies
+COPY backend/requirements.txt requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source code, shared modules, and sample benchmark datasets
+COPY backend /app/backend
+COPY shared /app/shared
+COPY data/samples /app/data/samples
+
+# Create runtime storage directories (ephemeral unless backed by Postgres + Blob storage)
+RUN mkdir -p /app/data/uploads /app/data/processed /app/data/samples /app/data/reports
+
+EXPOSE 80
+
+CMD ["sh", "-c", "exec uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-80} --proxy-headers --forwarded-allow-ips='*'"]

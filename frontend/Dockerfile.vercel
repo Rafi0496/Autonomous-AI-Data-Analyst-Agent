@@ -1,0 +1,43 @@
+# Frontend Dockerfile for Vercel Container Runtime (Reflex static UI + WebSocket engine)
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_ROOT_USER_ACTION=ignore \
+    ENVIRONMENT=production \
+    VERCEL=1 \
+    SAME_ORIGIN_API=1 \
+    PORT=80 \
+    PYTHONPATH="/app/frontend:/app"
+
+# Create dedicated virtual environment
+ENV VIRTUAL_ENV=/opt/venv
+RUN python -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+# Install Node.js & curl ONLY for compiling frontend assets during image build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    unzip \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY . /app/frontend
+RUN mkdir -p /app/data/samples /app/frontend/data/samples && \
+    if [ -d "/app/frontend/data/samples" ]; then cp -r /app/frontend/data/samples/* /app/data/samples/ 2>/dev/null || true; fi
+
+WORKDIR /app/frontend
+
+# Pre-compile production static frontend bundle at image build time
+RUN reflex export --frontend-only --no-zip
+
+EXPOSE 80
+
+# Start lightweight Uvicorn server serving both static client assets and WebSocket state engine
+CMD ["python", "server.py"]

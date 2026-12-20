@@ -7,23 +7,54 @@ from typing import Any, Dict, List, Optional, Union
 import httpx
 import reflex as rx
 
-_raw_api_url = os.getenv("API_URL", "").strip().rstrip("/")
-if not _raw_api_url:
-    _raw_api_url = "https://autonomous-ai-data-analyst-backend.onrender.com/api/v1"
-elif _raw_api_url in ("autonomous-ai-data-analyst-backend", "http://autonomous-ai-data-analyst-backend", "https://autonomous-ai-data-analyst-backend"):
-    _raw_api_url = "https://autonomous-ai-data-analyst-backend.onrender.com/api/v1"
-elif "autonomous-ai-data-analyst-backend" in _raw_api_url and "onrender.com" not in _raw_api_url:
-    _raw_api_url = "https://autonomous-ai-data-analyst-backend.onrender.com/api/v1"
-elif not _raw_api_url.startswith(("http://", "https://")):
-    if "onrender.com" in _raw_api_url:
-        _raw_api_url = f"https://{_raw_api_url}"
-    elif "localhost" in _raw_api_url or "127.0.0.1" in _raw_api_url:
-        _raw_api_url = f"http://{_raw_api_url}"
-    else:
-        _raw_api_url = f"https://{_raw_api_url}.onrender.com"
-if not _raw_api_url.endswith("/api/v1"):
-    _raw_api_url = f"{_raw_api_url}/api/v1"
-API_BASE_URL = _raw_api_url
+def _normalize_api_url(raw: str) -> str:
+    url = raw.strip().rstrip("/")
+    if not url:
+        return ""
+    if url in (
+        "autonomous-ai-data-analyst-backend",
+        "http://autonomous-ai-data-analyst-backend",
+        "https://autonomous-ai-data-analyst-backend",
+    ):
+        return "https://autonomous-ai-data-analyst-backend.onrender.com/api/v1"
+    if "autonomous-ai-data-analyst-backend" in url and "onrender.com" not in url:
+        return "https://autonomous-ai-data-analyst-backend.onrender.com/api/v1"
+    if not url.startswith(("http://", "https://")):
+        if "onrender.com" in url or "vercel.app" in url:
+            url = f"https://{url}"
+        elif "localhost" in url or "127.0.0.1" in url:
+            url = f"http://{url}"
+        else:
+            url = f"https://{url}"
+    if not url.endswith("/api/v1"):
+        url = f"{url}/api/v1"
+    return url
+
+
+def get_api_base_url() -> str:
+    """Resolve backend API URL dynamically so Vercel runtime service bindings are honored."""
+    raw = os.getenv("BACKEND_INTERNAL_URL", "").strip() or os.getenv("API_URL", "").strip()
+    if raw:
+        return _normalize_api_url(raw)
+    return "http://127.0.0.1:8000/api/v1"
+
+
+def get_public_api_origin() -> str:
+    """Origin prefix for browser-facing links. Empty string means same-origin (Vercel Services)."""
+    explicit_public = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if explicit_public:
+        return explicit_public.removesuffix("/api/v1")
+    if (
+        os.getenv("BACKEND_INTERNAL_URL", "").strip()
+        or os.getenv("VERCEL") is not None
+        or os.getenv("SAME_ORIGIN_API") == "1"
+    ):
+        return ""
+    return get_api_base_url().removesuffix("/api/v1")
+
+
+API_BASE_URL = get_api_base_url()
+PUBLIC_API_ORIGIN = get_public_api_origin()
 
 _SHARED_CLIENT: Optional[httpx.AsyncClient] = None
 
@@ -32,7 +63,7 @@ def get_http_client() -> httpx.AsyncClient:
     global _SHARED_CLIENT
     if _SHARED_CLIENT is None or _SHARED_CLIENT.is_closed:
         _SHARED_CLIENT = httpx.AsyncClient(
-            timeout=httpx.Timeout(15.0, connect=5.0),
+            timeout=httpx.Timeout(60.0, connect=15.0),
             limits=httpx.Limits(max_keepalive_connections=20, max_connections=40, keepalive_expiry=60.0),
         )
     return _SHARED_CLIENT
@@ -359,7 +390,7 @@ class AppState(rx.State):
             return
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/auth/me", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/auth/me", headers=self.auth_headers)
             if res.status_code == 200:
                 u = safe_json(res)
                 self.current_user_email = u.get("email", "")
@@ -384,7 +415,7 @@ class AppState(rx.State):
         try:
             client = get_http_client()
             res = await client.post(
-                f"{API_BASE_URL}/auth/login",
+                f"{get_api_base_url()}/auth/login",
                 json={"email": self.auth_email_input.strip(), "password": self.auth_password_input}
             )
             if res.status_code == 200:
@@ -417,7 +448,7 @@ class AppState(rx.State):
         try:
             client = get_http_client()
             res = await client.post(
-                f"{API_BASE_URL}/auth/register",
+                f"{get_api_base_url()}/auth/register",
                 json={
                     "email": self.auth_email_input.strip(),
                     "password": self.auth_password_input,
@@ -463,7 +494,7 @@ class AppState(rx.State):
         try:
             client = get_http_client()
             await client.post(
-                f"{API_BASE_URL}/jobs/{self.active_job_id}/insights/{insight_id}/feedback",
+                f"{get_api_base_url()}/jobs/{self.active_job_id}/insights/{insight_id}/feedback",
                 json={"rating": rating},
                 headers=self.auth_headers
             )
@@ -474,7 +505,7 @@ class AppState(rx.State):
         """Fetch list of past generated reports from backend."""
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/reports", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/reports", headers=self.auth_headers)
             if res.status_code == 200:
                 raw = safe_json(res, [])
                 if isinstance(raw, list):
@@ -492,7 +523,7 @@ class AppState(rx.State):
         self.error_message = ""
         try:
             client = get_http_client()
-            res = await client.post(f"{API_BASE_URL}/jobs/{self.active_job_id}/report?format={fmt}", headers=self.auth_headers)
+            res = await client.post(f"{get_api_base_url()}/jobs/{self.active_job_id}/report?format={fmt}", headers=self.auth_headers)
             if res.status_code == 200:
                 data = safe_json(res)
                 self.report_download_url = data.get("download_url", "")
@@ -526,7 +557,7 @@ class AppState(rx.State):
         self.is_loading = True
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/datasets", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/datasets", headers=self.auth_headers)
             if res.status_code == 200:
                 raw = safe_json(res, [])
                 if isinstance(raw, list):
@@ -553,9 +584,9 @@ class AppState(rx.State):
         try:
             client = get_http_client()
             # Run all 3 endpoints concurrently instead of serially to cut response time by 75%
-            p_task = client.get(f"{API_BASE_URL}/datasets/{dataset_id}/preview?rows=8", headers=self.auth_headers)
-            prof_task = client.get(f"{API_BASE_URL}/datasets/{dataset_id}/profile", headers=self.auth_headers)
-            cl_task = client.get(f"{API_BASE_URL}/datasets/{dataset_id}/cleaning-report", headers=self.auth_headers)
+            p_task = client.get(f"{get_api_base_url()}/datasets/{dataset_id}/preview?rows=8", headers=self.auth_headers)
+            prof_task = client.get(f"{get_api_base_url()}/datasets/{dataset_id}/profile", headers=self.auth_headers)
+            cl_task = client.get(f"{get_api_base_url()}/datasets/{dataset_id}/cleaning-report", headers=self.auth_headers)
 
             results = await asyncio.gather(p_task, prof_task, cl_task, return_exceptions=True)
             p_res, prof_res, cl_res = results
@@ -661,7 +692,7 @@ class AppState(rx.State):
         self.error_message = ""
         try:
             client = get_http_client()
-            res = await client.post(f"{API_BASE_URL}/datasets/{self.selected_dataset_id}/clean")
+            res = await client.post(f"{get_api_base_url()}/datasets/{self.selected_dataset_id}/clean")
             if res.status_code == 200:
                 await self.select_dataset(self.selected_dataset_id)
                 self.status_message = "Dataset cleaned and normalized successfully."
@@ -680,7 +711,7 @@ class AppState(rx.State):
         self.error_message = ""
         try:
             client = get_http_client()
-            res = await client.post(f"{API_BASE_URL}/datasets/{self.selected_dataset_id}/profile", headers=self.auth_headers)
+            res = await client.post(f"{get_api_base_url()}/datasets/{self.selected_dataset_id}/profile", headers=self.auth_headers)
             if res.status_code == 200:
                 prof = safe_json(res)
                 if prof:
@@ -719,7 +750,7 @@ class AppState(rx.State):
             
             client = get_http_client()
             files_payload = {"file": (filename, file.file, file.content_type or "application/octet-stream")}
-            res = await client.post(f"{API_BASE_URL}/upload", files=files_payload, headers=self.auth_headers)
+            res = await client.post(f"{get_api_base_url()}/upload", files=files_payload, headers=self.auth_headers)
 
             if res.status_code in (201, 202):
                 data = safe_json(res)
@@ -730,11 +761,11 @@ class AppState(rx.State):
                 for stage in stages:
                     self.upload_stage_name = stage
                     await asyncio.sleep(0.3)
-                    ds_res = await client.get(f"{API_BASE_URL}/datasets/{dataset_id}", headers=self.auth_headers)
+                    ds_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
                     if ds_res.status_code == 200 and safe_json(ds_res).get("is_ready"):
                         break
 
-                final_res = await client.get(f"{API_BASE_URL}/datasets/{dataset_id}", headers=self.auth_headers)
+                final_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
                 if final_res.status_code == 200:
                     final_data = safe_json(final_res)
                     self.row_count = final_data.get("row_count", 0)
@@ -795,7 +826,7 @@ class AppState(rx.State):
             client = get_http_client()
             with open(sample_path, "rb") as f:
                 files_payload = {"file": (sample_name, f, "text/csv")}
-                res = await client.post(f"{API_BASE_URL}/upload", files=files_payload, headers=self.auth_headers)
+                res = await client.post(f"{get_api_base_url()}/upload", files=files_payload, headers=self.auth_headers)
 
             if res.status_code in (201, 202):
                 data = safe_json(res)
@@ -806,7 +837,7 @@ class AppState(rx.State):
                     self.upload_stage_name = stage
                     await asyncio.sleep(0.3)
 
-                final_res = await client.get(f"{API_BASE_URL}/datasets/{dataset_id}", headers=self.auth_headers)
+                final_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
                 if final_res.status_code == 200:
                     final_data = safe_json(final_res)
                     self.row_count = final_data.get("row_count", 0)
@@ -862,7 +893,7 @@ class AppState(rx.State):
                 "max_steps": self.step_budget_setting,
                 "token_budget": self.token_budget_setting,
             }
-            res = await client.post(f"{API_BASE_URL}/jobs", json=payload, headers=self.auth_headers)
+            res = await client.post(f"{get_api_base_url()}/jobs", json=payload, headers=self.auth_headers)
             if res.status_code in (200, 201, 202):
                 data = safe_json(res)
                 self.active_job_id = data.get("job_id", "")
@@ -900,7 +931,7 @@ class AppState(rx.State):
             await asyncio.sleep(poll_interval)
             try:
                 client = get_http_client()
-                res = await client.get(f"{API_BASE_URL}/jobs/{job_id}", headers=token_headers)
+                res = await client.get(f"{get_api_base_url()}/jobs/{job_id}", headers=token_headers)
                 if res.status_code == 200:
                     data = safe_json(res)
                     st = data.get("status", "")
@@ -997,7 +1028,7 @@ class AppState(rx.State):
                                 ]
 
                             # Fetch complete run log
-                            log_res = await client.get(f"{API_BASE_URL}/jobs/{job_id}/logs", headers=self.auth_headers)
+                            log_res = await client.get(f"{get_api_base_url()}/jobs/{job_id}/logs", headers=self.auth_headers)
                             if log_res.status_code == 200:
                                 raw_log = safe_json(log_res).get("run_log", [])
                                 parsed_log = []
@@ -1025,7 +1056,7 @@ class AppState(rx.State):
         self.is_loading = True
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/jobs/{job_id}", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/jobs/{job_id}", headers=self.auth_headers)
             if res.status_code == 200:
                 data = safe_json(res)
                 self.selected_dataset_id = data.get("dataset_id", "")
@@ -1090,7 +1121,7 @@ class AppState(rx.State):
                 self.verification_is_valid = ver.get("is_valid", True)
 
             # Fetch run log
-            log_res = await client.get(f"{API_BASE_URL}/jobs/{job_id}/logs", headers=self.auth_headers)
+            log_res = await client.get(f"{get_api_base_url()}/jobs/{job_id}/logs", headers=self.auth_headers)
             if log_res.status_code == 200:
                 raw_log = log_res.json().get("run_log", [])
                 parsed_log = []
@@ -1214,7 +1245,7 @@ class AppState(rx.State):
             return
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/jobs?limit=5", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/jobs?limit=5", headers=self.auth_headers)
             if res.status_code == 200:
                 jobs = safe_json(res, [])
                 completed_jobs = [j for j in jobs if isinstance(j, dict) and j.get("status") in ("completed", "budget_tripped") and j.get("results")]
@@ -1367,7 +1398,7 @@ class AppState(rx.State):
                 "question": prompt,
                 "history": clean_history
             }
-            res = await client.post(f"{API_BASE_URL}/chat", json=payload, headers=self.auth_headers)
+            res = await client.post(f"{get_api_base_url()}/chat", json=payload, headers=self.auth_headers)
             
             # If 422 because backend expects job_id or question schema
             if res.status_code == 422 and not effective_job_id:
@@ -1567,7 +1598,7 @@ class AppState(rx.State):
         """Fetch list of recent jobs from backend and categorize by time group."""
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/jobs?limit=15", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/jobs?limit=15", headers=self.auth_headers)
             if res.status_code == 200:
                 raw_jobs = safe_json(res, [])
                 if not isinstance(raw_jobs, list):
@@ -1619,7 +1650,7 @@ class AppState(rx.State):
         """Check live backend health status and LLM configuration."""
         try:
             client = get_http_client()
-            res = await client.get(f"{API_BASE_URL}/health")
+            res = await client.get(f"{get_api_base_url()}/health")
             if res.status_code == 200:
                 data = safe_json(res)
                 self.api_health_status = str(data.get("status", "healthy")).capitalize()

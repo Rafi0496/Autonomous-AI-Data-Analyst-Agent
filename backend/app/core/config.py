@@ -60,12 +60,23 @@ class Settings(BaseSettings):
     SAMPLE_SIZE_ROWS: int = int(os.getenv("SAMPLE_SIZE_ROWS", "10000"))
     
     # CORS (Restricted to configured origins per M5 (d))
-    BACKEND_CORS_ORIGINS: List[str] = [
-        o.strip() for o in os.getenv(
-            "CORS_ORIGINS",
-            "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
-        ).split(",") if o.strip()
-    ]
+    BACKEND_CORS_ORIGINS: List[str] = list(dict.fromkeys([
+        *[
+            o.strip() for o in os.getenv(
+                "CORS_ORIGINS",
+                "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
+            ).split(",") if o.strip()
+        ],
+        *[
+            f"https://{host.strip().removeprefix('https://').removeprefix('http://').rstrip('/')}"
+            for host in (
+                os.getenv("VERCEL_URL", ""),
+                os.getenv("VERCEL_PROJECT_PRODUCTION_URL", ""),
+                os.getenv("VERCEL_BRANCH_URL", ""),
+            )
+            if host and host.strip()
+        ],
+    ]))
 
     @model_validator(mode="after")
     def validate_production_jwt_secret(self) -> "Settings":
