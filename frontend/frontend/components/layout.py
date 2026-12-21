@@ -403,7 +403,7 @@ def landing_layout(content: rx.Component) -> rx.Component:
         color=TEXT_COLOR,
         font_family=FONT_SANS,
         min_height="100vh",
-        width="100vw",
+        width="100%",
         class_name=rx.cond(AppState.theme_mode == "light", "theme-light", "theme-dark"),
     )
 
@@ -449,6 +449,6 @@ def app_layout(page_title: str, content: rx.Component, max_width: str = "820px")
         color=TEXT_COLOR,
         font_family=FONT_SANS,
         min_height="100vh",
-        width="100vw",
+        width="100%",
         class_name=rx.cond(AppState.theme_mode == "light", "theme-light", "theme-dark"),
     )

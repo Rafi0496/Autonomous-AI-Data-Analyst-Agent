@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from backend.app.api.v1.api import api_router
 from backend.app.core.config import settings
 from backend.app.core.config_validator import validate_startup_config
@@ -22,6 +23,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan
 )
+
+# Compress JSON/text payloads over 500 bytes
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Setup CORS
 app.add_middleware(

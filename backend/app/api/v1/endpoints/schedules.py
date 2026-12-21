@@ -11,7 +11,6 @@ from backend.app.models.dataset import Dataset
 from backend.app.models.job import AnalysisJob
 from backend.app.models.schedule import AnalysisSchedule
 from backend.app.models.user import User
-from backend.app.tasks.analysis_tasks import execute_job_synchronously
 
 router = APIRouter()
 
@@ -202,6 +201,7 @@ def trigger_schedule(
     db.refresh(job)
 
     # Queue background task
+    from backend.app.tasks.analysis_tasks import execute_job_synchronously
     background_tasks.add_task(
         execute_job_synchronously,
         job_id=job.id,

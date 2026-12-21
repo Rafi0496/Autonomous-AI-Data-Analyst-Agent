@@ -7,9 +7,6 @@ from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.models.dataset import Dataset
 from backend.app.models.user import User
-from backend.app.services.cleaning import clean_data
-from backend.app.services.profiling import profile_dataset
-from backend.app.services.storage import StorageService
 from shared.constants import DatasetStatus
 from shared.schemas.dataset import (
     DatasetCleaningOptions,
@@ -135,6 +132,9 @@ def clean_dataset_endpoint(
         )
     check_dataset_access(dataset, current_user)
 
+    from backend.app.services.cleaning import clean_data
+    from backend.app.services.storage import StorageService
+
     file_path = Path(dataset.file_path)
     df = StorageService.load_dataframe(file_path, dataset.file_type)
 
@@ -184,6 +184,9 @@ def profile_dataset_endpoint(
     else:
         target_path = Path(dataset.file_path)
         target_type = dataset.file_type
+
+    from backend.app.services.profiling import profile_dataset
+    from backend.app.services.storage import StorageService
 
     df = StorageService.load_dataframe(target_path, target_type)
     profile = profile_dataset(df, dataset_id=dataset_id)
@@ -243,17 +246,35 @@ def get_dataset_preview(
         target_type = dataset.file_type
         is_cleaned = False
 
-    df = StorageService.load_dataframe(target_path, target_type)
-    sample_df = df.head(rows)
+    # Fast path for CSV preview: avoid parsing the full file from disk just for head(rows)
+    sample_df = None
+    total_rows = dataset.row_count
+    total_columns = dataset.column_count
+    if target_type.lower() == "csv" and target_path.exists():
+        try:
+            import pandas as pd
+            sample_df = pd.read_csv(target_path, nrows=rows)
+            if total_columns is None or total_columns == 0:
+                total_columns = len(sample_df.columns)
+        except Exception:
+            sample_df = None
+
+    if sample_df is None:
+        from backend.app.services.storage import StorageService
+        df = StorageService.load_dataframe(target_path, target_type)
+        sample_df = df.head(rows)
+        total_rows = len(df)
+        total_columns = len(df.columns)
+
     # Replace NaN with None for valid JSON serialization
     sample_records = sample_df.replace({float('nan'): None}).to_dict(orient="records")
 
     return {
         "dataset_id": dataset_id,
         "is_cleaned": is_cleaned,
-        "total_rows": len(df),
-        "total_columns": len(df.columns),
-        "columns": list(df.columns),
+        "total_rows": total_rows if total_rows is not None else len(sample_df),
+        "total_columns": total_columns if total_columns is not None else len(sample_df.columns),
+        "columns": list(sample_df.columns),
         "rows": sample_records
     }
 

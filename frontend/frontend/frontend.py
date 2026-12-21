@@ -24,7 +24,12 @@ app = rx.App(
     ],
     head_components=[
         rx.el.link(rel="icon", href="/favicon.svg", type="image/svg+xml"),
-        rx.el.script(src="/glass_interactive.js"),
+        rx.el.link(rel="preconnect", href="https://fonts.googleapis.com"),
+        rx.el.link(rel="preconnect", href="https://fonts.gstatic.com", cross_origin="anonymous"),
+        rx.el.script(
+            "(function(){try{var t=localStorage.getItem('aa_theme_mode')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();"
+        ),
+        rx.el.script(src="/glass_interactive.js", defer=True),
     ],
 )
 

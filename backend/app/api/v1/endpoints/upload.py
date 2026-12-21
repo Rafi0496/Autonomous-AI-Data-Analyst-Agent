@@ -10,9 +10,6 @@ from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal, get_db
 from backend.app.models.dataset import Dataset
 from backend.app.models.user import User
-from backend.app.services.cleaning import clean_data
-from backend.app.services.profiling import profile_dataset
-from backend.app.services.storage import StorageService
 from shared.constants import DatasetStatus
 from shared.schemas.dataset import DatasetCleaningOptions, FileUploadResponse
 
@@ -22,6 +19,10 @@ router = APIRouter()
 
 def run_background_pipeline(dataset_id: str):
     """Background task to clean and profile dataset without blocking the client upload connection."""
+    from backend.app.services.cleaning import clean_data
+    from backend.app.services.profiling import profile_dataset
+    from backend.app.services.storage import StorageService
+
     db = SessionLocal()
     try:
         dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()
@@ -81,6 +82,7 @@ async def upload_dataset_file(
         )
 
     # Save to disk with chunked stream and size validation
+    from backend.app.services.storage import StorageService
     dataset_id, file_type, file_path, total_size = await StorageService.save_upload_file(file)
 
     # Parse dataset to verify it is valid and extract row/col counts

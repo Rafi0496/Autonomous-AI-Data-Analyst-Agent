@@ -9,7 +9,6 @@ from backend.app.core.database import get_db
 from backend.app.models.dataset import Dataset
 from backend.app.models.job import AnalysisJob
 from backend.app.models.user import User
-from backend.app.services.chat_service import process_chat_question
 
 router = APIRouter()
 
@@ -70,6 +69,7 @@ def handle_chat_query(
             )
 
     try:
+        from backend.app.services.chat_service import process_chat_question
         result = process_chat_question(
             db=db,
             job_id=job.id if job else None,

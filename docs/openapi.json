@@ -2043,6 +2043,18 @@
               ],
               "title": "Dataset Id"
             }
+          },
+          {
+            "description": "When true, omit large results/verification payloads for fast list rendering.",
+            "in": "query",
+            "name": "summary",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "When true, omit large results/verification payloads for fast list rendering.",
+              "title": "Summary",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

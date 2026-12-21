@@ -8,7 +8,6 @@ from backend.app.core.database import get_db
 from backend.app.models.dataset import Dataset
 from backend.app.models.job import AnalysisJob
 from backend.app.models.user import User
-from backend.app.tasks.analysis_tasks import execute_job_synchronously, run_analysis_task
 
 router = APIRouter()
 
@@ -111,6 +110,7 @@ def submit_analysis_job(
 
     if use_celery:
         try:
+            from backend.app.tasks.analysis_tasks import run_analysis_task
             run_analysis_task.delay(
                 job_id=job.id,
                 dataset_id=req.dataset_id,
@@ -123,6 +123,7 @@ def submit_analysis_job(
             use_celery = False
 
     if not use_celery:
+        from backend.app.tasks.analysis_tasks import execute_job_synchronously
         background_tasks.add_task(
             execute_job_synchronously,
             job_id=job.id,
@@ -145,6 +146,7 @@ def submit_analysis_job(
 def list_analysis_jobs(
     limit: int = 10,
     dataset_id: Optional[str] = None,
+    summary: bool = Query(default=False, description="When true, omit large results/verification payloads for fast list rendering."),
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
@@ -177,8 +179,8 @@ def list_analysis_jobs(
             tokens_used=j.tokens_used or 0,
             token_budget=j.token_budget or 15000,
             execution_time_seconds=j.execution_time_seconds or 0,
-            results=j.get_results(),
-            verification=j.get_verification(),
+            results=None if summary else j.get_results(),
+            verification=None if summary else j.get_verification(),
             created_at=j.created_at.isoformat(),
             updated_at=j.updated_at.isoformat()
         )

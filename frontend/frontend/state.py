@@ -758,16 +758,18 @@ class AppState(rx.State):
                 self.detected_reader = data.get("detected_reader") or f"Universal {ext} Parser"
 
                 stages = ["Parsing data records", "Cleaning & sanitizing", "Profiling distributions", "Scoring quality"]
-                for stage in stages:
+                final_data: Dict[str, Any] = {}
+                for i, stage in enumerate(stages):
                     self.upload_stage_name = stage
-                    await asyncio.sleep(0.3)
                     ds_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
-                    if ds_res.status_code == 200 and safe_json(ds_res).get("is_ready"):
-                        break
+                    if ds_res.status_code == 200:
+                        final_data = safe_json(ds_res)
+                        if final_data.get("is_ready"):
+                            break
+                    if i < len(stages) - 1:
+                        await asyncio.sleep(0.2)
 
-                final_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
-                if final_res.status_code == 200:
-                    final_data = safe_json(final_res)
+                if final_data:
                     self.row_count = final_data.get("row_count", 0)
                     self.column_count = final_data.get("column_count", 0)
                     self.quality_score = float(final_data.get("quality_score") or 92.0)
@@ -776,9 +778,27 @@ class AppState(rx.State):
                     if final_data.get("cleaning_summary"):
                         self._parse_cleaning_report(final_data["cleaning_summary"])
 
-                await self.fetch_datasets(force=True)
-                await self.select_dataset(dataset_id)
-                await self.fetch_recent_jobs()
+                self.selected_dataset_id = dataset_id
+                self.selected_dataset_name = filename
+                # Refresh dataset list, preview, and recent jobs in parallel
+                ds_list_res, prev_res, jobs_res = await asyncio.gather(
+                    client.get(f"{get_api_base_url()}/datasets", headers=self.auth_headers),
+                    client.get(f"{get_api_base_url()}/datasets/{dataset_id}/preview?rows=8", headers=self.auth_headers),
+                    client.get(f"{get_api_base_url()}/jobs?limit=15&summary=true", headers=self.auth_headers),
+                    return_exceptions=True,
+                )
+                if isinstance(ds_list_res, httpx.Response) and ds_list_res.status_code == 200:
+                    raw_ds = safe_json(ds_list_res, [])
+                    if isinstance(raw_ds, list):
+                        self.datasets = raw_ds
+                if isinstance(prev_res, httpx.Response) and prev_res.status_code == 200:
+                    p_data = safe_json(prev_res)
+                    self.preview_columns = p_data.get("columns", [])
+                    self.preview_rows = p_data.get("rows", [])
+                    self.row_count = p_data.get("total_rows", self.row_count)
+                    self.column_count = p_data.get("total_columns", self.column_count)
+                if isinstance(jobs_res, httpx.Response) and jobs_res.status_code == 200:
+                    self.recent_jobs = self._build_recent_jobs(safe_json(jobs_res, []))
 
                 self.upload_ui_state = "ready"
                 self.status_message = f"Dataset {filename} ready for analysis!"
@@ -833,22 +853,46 @@ class AppState(rx.State):
                 dataset_id = data.get("dataset_id")
                 
                 stages = ["Parsing records", "Cleaning & normalizing", "Profiling distributions", "Scoring quality"]
-                for stage in stages:
+                final_data: Dict[str, Any] = {}
+                for i, stage in enumerate(stages):
                     self.upload_stage_name = stage
-                    await asyncio.sleep(0.3)
+                    ds_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
+                    if ds_res.status_code == 200:
+                        final_data = safe_json(ds_res)
+                        if final_data.get("is_ready"):
+                            break
+                    if i < len(stages) - 1:
+                        await asyncio.sleep(0.15)
 
-                final_res = await client.get(f"{get_api_base_url()}/datasets/{dataset_id}", headers=self.auth_headers)
-                if final_res.status_code == 200:
-                    final_data = safe_json(final_res)
+                if final_data:
                     self.row_count = final_data.get("row_count", 0)
                     self.column_count = final_data.get("column_count", 0)
                     self.quality_score = float(final_data.get("quality_score") or 91.5)
                     if final_data.get("profile"):
                         self._parse_profile(final_data["profile"])
+                    if final_data.get("cleaning_summary"):
+                        self._parse_cleaning_report(final_data["cleaning_summary"])
 
-                await self.fetch_datasets(force=True)
-                await self.select_dataset(dataset_id)
-                await self.fetch_recent_jobs()
+                self.selected_dataset_id = dataset_id
+                self.selected_dataset_name = sample_name
+                ds_list_res, prev_res, jobs_res = await asyncio.gather(
+                    client.get(f"{get_api_base_url()}/datasets", headers=self.auth_headers),
+                    client.get(f"{get_api_base_url()}/datasets/{dataset_id}/preview?rows=8", headers=self.auth_headers),
+                    client.get(f"{get_api_base_url()}/jobs?limit=15&summary=true", headers=self.auth_headers),
+                    return_exceptions=True,
+                )
+                if isinstance(ds_list_res, httpx.Response) and ds_list_res.status_code == 200:
+                    raw_ds = safe_json(ds_list_res, [])
+                    if isinstance(raw_ds, list):
+                        self.datasets = raw_ds
+                if isinstance(prev_res, httpx.Response) and prev_res.status_code == 200:
+                    p_data = safe_json(prev_res)
+                    self.preview_columns = p_data.get("columns", [])
+                    self.preview_rows = p_data.get("rows", [])
+                    self.row_count = p_data.get("total_rows", self.row_count)
+                    self.column_count = p_data.get("total_columns", self.column_count)
+                if isinstance(jobs_res, httpx.Response) and jobs_res.status_code == 200:
+                    self.recent_jobs = self._build_recent_jobs(safe_json(jobs_res, []))
 
                 self.upload_ui_state = "ready"
                 self.status_message = f"Benchmark {sample_name} loaded and prepared successfully!"
@@ -970,6 +1014,27 @@ class AppState(rx.State):
                                 poll_interval = min(poll_interval + 0.5, 3.5)
 
                     if st in ("completed", "budget_tripped", "failed"):
+                        # Fetch complete run log OUTSIDE the state lock to avoid holding lock / nesting
+                        parsed_log: List[RunLogStepModel] = []
+                        try:
+                            log_res = await client.get(f"{get_api_base_url()}/jobs/{job_id}/logs", headers=token_headers)
+                            if log_res.status_code == 200:
+                                raw_log = safe_json(log_res).get("run_log", [])
+                                parsed_log = [
+                                    RunLogStepModel(
+                                        step=int(entry.get("step", 0)),
+                                        tool=str(entry.get("tool", "")),
+                                        rationale=str(entry.get("rationale", "")),
+                                        model=str(entry.get("model", "")),
+                                        tool_time_ms=float(entry.get("tool_time_ms", 0.0)),
+                                        llm_latency_ms=float(entry.get("llm_latency_ms", 0.0)),
+                                        tokens=int(entry.get("tokens", 0)),
+                                    )
+                                    for entry in raw_log
+                                ]
+                        except Exception:
+                            pass
+
                         async with self:
                             self.is_polling = False
                             self.is_analyzing = False
@@ -1012,39 +1077,22 @@ class AppState(rx.State):
                             self.job_analytical_insights = [i for i in parsed_insights if i.type != "data_quality"][:6]
                             self.job_data_quality_insights = [i for i in parsed_insights if i.type == "data_quality"][:4]
                             self.job_chart_specs = res_obj.get("chart_specifications") or []
-                            
+
                             ver = data.get("verification") or {}
                             self.job_verification = ver
                             self.verification_verified_count = ver.get("verified_claims_count", 0)
                             self.verification_total_count = ver.get("total_claims_checked", 0)
                             self.verification_rate = ver.get("verification_rate_percent", 100.0)
                             self.verification_is_valid = ver.get("is_valid", True)
-                            
-                            # Generate suggested questions from top insights
+
                             if self.job_insights:
                                 self.suggested_questions = [
                                     f"Can you explain the {ins.type}: '{ins.title}'?"
                                     for ins in self.job_insights[:3]
                                 ]
-
-                            # Fetch complete run log
-                            log_res = await client.get(f"{get_api_base_url()}/jobs/{job_id}/logs", headers=self.auth_headers)
-                            if log_res.status_code == 200:
-                                raw_log = safe_json(log_res).get("run_log", [])
-                                parsed_log = []
-                                for entry in raw_log:
-                                    parsed_log.append(RunLogStepModel(
-                                        step=int(entry.get("step", 0)),
-                                        tool=str(entry.get("tool", "")),
-                                        rationale=str(entry.get("rationale", "")),
-                                        model=str(entry.get("model", "")),
-                                        tool_time_ms=float(entry.get("tool_time_ms", 0.0)),
-                                        llm_latency_ms=float(entry.get("llm_latency_ms", 0.0)),
-                                        tokens=int(entry.get("tokens", 0))
-                                    ))
-                                async with self:
-                                    self.job_run_log = parsed_log
-                            return
+                            if parsed_log:
+                                self.job_run_log = parsed_log
+                        return
             except Exception:
                 pass
 
@@ -1255,45 +1303,270 @@ class AppState(rx.State):
         except Exception as e:
             print("ensure_dashboard_data error:", e)
 
-    async def on_load_dashboard(self):
-        """Instant on_load event for dashboard with non-blocking hydration."""
+    def _apply_job_payload(self, data: Dict[str, Any], raw_log: Optional[List[Dict[str, Any]]] = None):
+        """Populate job metrics, insights, verification, and run log in one atomic pass."""
+        self.selected_dataset_id = data.get("dataset_id", self.selected_dataset_id)
+        self.job_status = data.get("status", "completed")
+        self.job_phase = data.get("phase", "synthesis")
+        self.job_current_step = data.get("current_step", 0)
+        self.job_current_step_name = data.get("current_step_name", "Completed")
+        self.job_total_steps = data.get("total_steps", 0)
+        self.job_step_limit = data.get("step_limit", 5)
+        self.job_elapsed_seconds = data.get("execution_time_seconds", 0.0)
+        self.job_tokens_used = str(data.get("tokens_used", 0))
+        self.job_token_budget = data.get("token_budget", 15000)
+
+        res_obj = data.get("results") or {}
+        synth = res_obj.get("synthesis") or {}
+        self.job_synthesis = synth
+        self.job_executive_summary = synth.get("executive_summary", "")
+        self.job_key_findings = synth.get("key_findings", [])
+        self.job_recommendations = synth.get("recommendations", [])
+
+        raw_insights = res_obj.get("insights") or []
+        parsed_insights = []
+        for ins in raw_insights:
+            cs = ins.get("chart_spec")
+            cs_obj = None
+            if cs and isinstance(cs, dict):
+                cs_obj = ChartSpecModel(
+                    chart_type=str(cs.get("chart_type", "bar")),
+                    title=str(cs.get("title", "")),
+                    x_label=str(cs.get("x_label", "")),
+                    y_label=str(cs.get("y_label", "")),
+                    x_key=str(cs.get("x_key", "category")),
+                    y_key=str(cs.get("y_key", "value")),
+                    data=normalize_chart_data(cs.get("data", []))
+                )
+            parsed_insights.append(InsightModel(
+                id=str(ins.get("id", "")),
+                type=str(ins.get("type", "insight")),
+                title=str(ins.get("title", "")),
+                summary=str(ins.get("summary", "")),
+                significance=ins.get("significance"),
+                effect_size=ins.get("effect_size"),
+                n_used=int(ins.get("n_used", 0)),
+                n_excluded=int(ins.get("n_excluded", 0)),
+                exclusion_rate=float(ins.get("exclusion_rate", 0.0)),
+                confidence=str(ins.get("confidence", "high")),
+                caveats=ins.get("caveats", []) or [],
+                impact_score=float(ins.get("impact_score", 0.0)),
+                chart_spec=cs_obj
+            ))
+        self.job_insights = parsed_insights
+        self.job_analytical_insights = [i for i in parsed_insights if i.type != "data_quality"][:6]
+        self.job_data_quality_insights = [i for i in parsed_insights if i.type == "data_quality"][:4]
+        self.job_chart_specs = res_obj.get("chart_specifications") or []
+
+        ver = data.get("verification") or {}
+        self.job_verification = ver
+        self.verification_verified_count = ver.get("verified_claims_count", 0)
+        self.verification_total_count = ver.get("total_claims_checked", 0)
+        self.verification_rate = ver.get("verification_rate_percent", 100.0)
+        self.verification_is_valid = ver.get("is_valid", True)
+
+        if raw_log is not None:
+            self.job_run_log = [
+                RunLogStepModel(
+                    step=int(entry.get("step", 0)),
+                    tool=str(entry.get("tool", "")),
+                    rationale=str(entry.get("rationale", "")),
+                    model=str(entry.get("model", "")),
+                    tool_time_ms=float(entry.get("tool_time_ms", 0.0)),
+                    llm_latency_ms=float(entry.get("llm_latency_ms", 0.0)),
+                    tokens=int(entry.get("tokens", 0))
+                )
+                for entry in raw_log
+            ]
+
+        if self.selected_dataset_id:
+            for d in self.datasets:
+                if d.get("id") == self.selected_dataset_id:
+                    self.selected_dataset_name = d.get("filename", "Dataset")
+                    break
+
+    @rx.event(background=True)
+    async def hydrate_workspace(self):
+        """Background hydrator: warms backend and loads datasets + lightweight recent jobs in parallel."""
+        async with self:
+            headers = dict(self.auth_headers)
+            need_datasets = not bool(self.datasets)
+            need_jobs = not bool(self.recent_jobs)
+
+        client = get_http_client()
+        tasks: Dict[str, Any] = {"health": client.get(f"{get_api_base_url()}/health")}
+        if need_datasets:
+            tasks["datasets"] = client.get(f"{get_api_base_url()}/datasets", headers=headers)
+        if need_jobs:
+            tasks["jobs"] = client.get(f"{get_api_base_url()}/jobs?limit=15&summary=true", headers=headers)
+
+        keys = list(tasks.keys())
+        results = await asyncio.gather(*[tasks[k] for k in keys], return_exceptions=True)
+        res_map = dict(zip(keys, results))
+
+        health_res = res_map.get("health")
+        ds_res = res_map.get("datasets")
+        jobs_res = res_map.get("jobs")
+
+        async with self:
+            if isinstance(health_res, httpx.Response) and health_res.status_code == 200:
+                h = safe_json(health_res)
+                self.api_health_status = str(h.get("status", "healthy")).capitalize()
+                self.api_service_version = str(h.get("version", "0.1.0"))
+            if isinstance(ds_res, httpx.Response) and ds_res.status_code == 200:
+                raw_ds = safe_json(ds_res, [])
+                if isinstance(raw_ds, list):
+                    self.datasets = raw_ds
+            if isinstance(jobs_res, httpx.Response) and jobs_res.status_code == 200:
+                self.recent_jobs = self._build_recent_jobs(safe_json(jobs_res, []))
+                if not self.active_job_id and self.recent_jobs:
+                    self.active_job_id = self.recent_jobs[0].job_id
+
+    @rx.event(background=True)
+    async def hydrate_dashboard(self):
+        """Background hydrator for /dashboard: fetches datasets and latest completed job in parallel."""
+        async with self:
+            headers = dict(self.auth_headers)
+            need_datasets = not bool(self.datasets)
+            need_insights = not bool(self.job_insights)
+            active_id = self.active_job_id
+
+        if not need_datasets and not need_insights:
+            return
+
+        client = get_http_client()
+        coros = []
+        labels = []
+        if need_datasets:
+            labels.append("datasets")
+            coros.append(client.get(f"{get_api_base_url()}/datasets", headers=headers))
+        if need_insights:
+            labels.append("jobs")
+            coros.append(client.get(f"{get_api_base_url()}/jobs?limit=5", headers=headers))
+
+        results = await asyncio.gather(*coros, return_exceptions=True)
+        res_map = dict(zip(labels, results))
+
+        job_data = None
+        raw_log = None
+        completed_id = ""
+        jobs_res = res_map.get("jobs")
+        if isinstance(jobs_res, httpx.Response) and jobs_res.status_code == 200:
+            jobs = safe_json(jobs_res, [])
+            completed = [j for j in jobs if isinstance(j, dict) and j.get("status") in ("completed", "budget_tripped") and j.get("results")]
+            if completed:
+                job_data = completed[0]
+                completed_id = job_data.get("job_id", "")
+                if completed_id:
+                    try:
+                        log_res = await client.get(f"{get_api_base_url()}/jobs/{completed_id}/logs", headers=headers)
+                        if log_res.status_code == 200:
+                            raw_log = safe_json(log_res).get("run_log", [])
+                    except Exception:
+                        pass
+
+        async with self:
+            ds_res = res_map.get("datasets")
+            if isinstance(ds_res, httpx.Response) and ds_res.status_code == 200:
+                raw_ds = safe_json(ds_res, [])
+                if isinstance(raw_ds, list):
+                    self.datasets = raw_ds
+            if job_data:
+                self.active_job_id = completed_id or active_id
+                self._apply_job_payload(job_data, raw_log)
+
+    @rx.event(background=True)
+    async def hydrate_reports(self):
+        """Background hydrator for /reports."""
+        async with self:
+            if self.past_reports:
+                return
+            headers = dict(self.auth_headers)
+        try:
+            client = get_http_client()
+            res = await client.get(f"{get_api_base_url()}/reports", headers=headers)
+            if res.status_code == 200:
+                raw = safe_json(res, [])
+                if isinstance(raw, list):
+                    parsed = [ReportItemModel(**r) for r in raw if isinstance(r, dict)]
+                    async with self:
+                        self.past_reports = parsed
+        except Exception:
+            pass
+
+    @rx.event(background=True)
+    async def hydrate_run(self):
+        """Background hydrator for /run."""
+        async with self:
+            headers = dict(self.auth_headers)
+            need_datasets = not bool(self.datasets)
+            job_id = self.active_job_id or (self.recent_jobs[0].job_id if self.recent_jobs else "")
+            need_job = bool(job_id) and not bool(self.job_insights)
+
+        if not need_datasets and not need_job:
+            return
+
+        client = get_http_client()
+        labels = []
+        coros = []
+        if need_datasets:
+            labels.append("datasets")
+            coros.append(client.get(f"{get_api_base_url()}/datasets", headers=headers))
+        if need_job:
+            labels.append("job")
+            coros.append(client.get(f"{get_api_base_url()}/jobs/{job_id}", headers=headers))
+            labels.append("logs")
+            coros.append(client.get(f"{get_api_base_url()}/jobs/{job_id}/logs", headers=headers))
+
+        results = await asyncio.gather(*coros, return_exceptions=True)
+        res_map = dict(zip(labels, results))
+
+        async with self:
+            ds_res = res_map.get("datasets")
+            if isinstance(ds_res, httpx.Response) and ds_res.status_code == 200:
+                raw_ds = safe_json(ds_res, [])
+                if isinstance(raw_ds, list):
+                    self.datasets = raw_ds
+            job_res = res_map.get("job")
+            if isinstance(job_res, httpx.Response) and job_res.status_code == 200:
+                log_res = res_map.get("logs")
+                raw_log = safe_json(log_res).get("run_log", []) if (isinstance(log_res, httpx.Response) and log_res.status_code == 200) else None
+                self.active_job_id = job_id
+                self._apply_job_payload(safe_json(job_res), raw_log)
+
+    def on_load_dashboard(self):
+        """Instant on_load event for dashboard with proper Reflex background hydration."""
         self.active_tab = "dashboard"
-        if not self.datasets:
-            asyncio.create_task(self.fetch_datasets())
         if not self.active_job_id and self.recent_jobs:
             self.active_job_id = self.recent_jobs[0].job_id
-        if not self.job_insights:
-            asyncio.create_task(self.ensure_dashboard_data())
+        if not self.datasets or not self.job_insights:
+            return AppState.hydrate_dashboard
 
-    async def on_load_run(self):
-        """Instant on_load handler for /run page with non-blocking hydration."""
+    def on_load_run(self):
+        """Instant on_load handler for /run page with proper Reflex background hydration."""
         self.active_tab = "run"
-        if not self.datasets:
-            asyncio.create_task(self.fetch_datasets())
-        if self.active_job_id and not self.job_insights:
-            asyncio.create_task(self.load_job(self.active_job_id))
-        elif self.recent_jobs and not self.job_insights:
-            asyncio.create_task(self.load_job(self.recent_jobs[0].job_id))
+        if not self.datasets or ((self.active_job_id or self.recent_jobs) and not self.job_insights):
+            return AppState.hydrate_run
 
-    async def on_load_upload(self):
-        """Instant on_load event for /upload screen with non-blocking hydration."""
+    def on_load_upload(self):
+        """Instant on_load event for /upload screen with proper Reflex background hydration."""
         self.active_tab = "upload"
-        if not self.datasets:
-            asyncio.create_task(self.fetch_datasets())
+        if not self.datasets or not self.recent_jobs:
+            return AppState.hydrate_workspace
 
-    async def on_load_chat(self):
-        """Instant on_load event for /chat screen with non-blocking hydration."""
+    def on_load_chat(self):
+        """Instant on_load event for /chat screen with proper Reflex background hydration."""
         self.active_tab = "chat"
-        if not self.recent_jobs:
-            asyncio.create_task(self.fetch_recent_jobs())
         if not self.active_job_id and self.recent_jobs:
             self.active_job_id = self.recent_jobs[0].job_id
+        if not self.recent_jobs or not self.datasets:
+            return AppState.hydrate_workspace
 
-    async def on_load_reports(self):
-        """Instant on_load event for reports with non-blocking hydration."""
+    def on_load_reports(self):
+        """Instant on_load event for reports with proper Reflex background hydration."""
         self.active_tab = "reports"
         if not self.past_reports:
-            asyncio.create_task(self.fetch_reports())
+            return AppState.hydrate_reports
 
     def on_load_settings(self):
         """Instant on_load event for settings."""
@@ -1492,30 +1765,12 @@ class AppState(rx.State):
     # -------------------------------------------------------------
     def toggle_sidebar(self):
         self.sidebar_collapsed = not self.sidebar_collapsed
-        return rx.call_script(
-            f"localStorage.setItem('aa_sidebar_collapsed', '{str(self.sidebar_collapsed).lower()}');"
-        )
 
     def set_sidebar_search(self, query: str):
         self.sidebar_search_query = query
 
     def toggle_theme(self):
         self.theme_mode = "dark" if self.theme_mode == "light" else "light"
-        return rx.call_script(
-            f"(function() {{"
-            f"  document.documentElement.classList.add('no-transition');"
-            f"  document.body.classList.add('no-transition');"
-            f"  document.documentElement.setAttribute('data-theme', '{self.theme_mode}');"
-            f"  document.body.setAttribute('data-theme', '{self.theme_mode}');"
-            f"  localStorage.setItem('aa_theme_mode', '{self.theme_mode}');"
-            f"  requestAnimationFrame(function() {{"
-            f"    requestAnimationFrame(function() {{"
-            f"      document.documentElement.classList.remove('no-transition');"
-            f"      document.body.classList.remove('no-transition');"
-            f"    }});"
-            f"  }});"
-            f"}})();"
-        )
 
     def toggle_pin_job(self, job_id: str):
         if job_id in self.pinned_job_ids:
@@ -1594,55 +1849,58 @@ class AppState(rx.State):
     def pinned_jobs(self) -> List[RecentJobModel]:
         return [j for j in self.recent_jobs if j.job_id in self.pinned_job_ids]
 
+    def _build_recent_jobs(self, raw_jobs: Any) -> List[RecentJobModel]:
+        """Convert raw /jobs API list into time-grouped RecentJobModel items."""
+        if not isinstance(raw_jobs, list):
+            return []
+        from datetime import datetime, timezone, timedelta
+        now = datetime.now(timezone.utc)
+        today_date = now.date()
+        yesterday_date = today_date - timedelta(days=1)
+
+        ds_names = {d.get("id"): d.get("filename", "Dataset") for d in self.datasets if isinstance(d, dict)}
+
+        parsed = []
+        for j in raw_jobs:
+            if not isinstance(j, dict):
+                continue
+            jid = str(j.get("job_id", ""))
+            created_str = str(j.get("created_at", ""))
+            ds_id = str(j.get("dataset_id", ""))
+            ds_name = ds_names.get(ds_id, "Dataset")
+
+            time_group = "Older"
+            try:
+                clean_dt = created_str.replace("Z", "+00:00")
+                job_dt = datetime.fromisoformat(clean_dt)
+                if job_dt.date() == today_date:
+                    time_group = "Today"
+                elif job_dt.date() == yesterday_date:
+                    time_group = "Yesterday"
+                else:
+                    time_group = "Older"
+            except Exception:
+                time_group = "Older"
+
+            parsed.append(RecentJobModel(
+                job_id=jid,
+                dataset_id=ds_id,
+                dataset_name=ds_name,
+                status=str(j.get("status", "completed")),
+                goal=str(j.get("goal") or "Autonomous Analysis"),
+                created_at=created_str,
+                time_group=time_group,
+                is_pinned=jid in self.pinned_job_ids,
+            ))
+        return parsed
+
     async def fetch_recent_jobs(self):
-        """Fetch list of recent jobs from backend and categorize by time group."""
+        """Fetch lightweight list of recent jobs from backend and categorize by time group."""
         try:
             client = get_http_client()
-            res = await client.get(f"{get_api_base_url()}/jobs?limit=15", headers=self.auth_headers)
+            res = await client.get(f"{get_api_base_url()}/jobs?limit=15&summary=true", headers=self.auth_headers)
             if res.status_code == 200:
-                raw_jobs = safe_json(res, [])
-                if not isinstance(raw_jobs, list):
-                    return
-                from datetime import datetime, timezone, timedelta
-                now = datetime.now(timezone.utc)
-                today_date = now.date()
-                yesterday_date = today_date - timedelta(days=1)
-                
-                ds_names = {d.get("id"): d.get("filename", "Dataset") for d in self.datasets if isinstance(d, dict)}
-                
-                parsed = []
-                for j in raw_jobs:
-                    if not isinstance(j, dict):
-                        continue
-                    jid = str(j.get("job_id", ""))
-                    created_str = str(j.get("created_at", ""))
-                    ds_id = str(j.get("dataset_id", ""))
-                    ds_name = ds_names.get(ds_id, "Dataset")
-                    
-                    time_group = "Older"
-                    try:
-                        clean_dt = created_str.replace("Z", "+00:00")
-                        job_dt = datetime.fromisoformat(clean_dt)
-                        if job_dt.date() == today_date:
-                            time_group = "Today"
-                        elif job_dt.date() == yesterday_date:
-                            time_group = "Yesterday"
-                        else:
-                            time_group = "Older"
-                    except Exception:
-                        time_group = "Older"
-
-                    parsed.append(RecentJobModel(
-                        job_id=jid,
-                        dataset_id=ds_id,
-                        dataset_name=ds_name,
-                        status=str(j.get("status", "completed")),
-                        goal=str(j.get("goal") or "Autonomous Analysis"),
-                        created_at=created_str,
-                        time_group=time_group,
-                        is_pinned=jid in self.pinned_job_ids,
-                    ))
-                self.recent_jobs = parsed
+                self.recent_jobs = self._build_recent_jobs(safe_json(res, []))
         except Exception:
             pass
 
@@ -1658,16 +1916,13 @@ class AppState(rx.State):
         except Exception:
             self.api_health_status = "Offline"
 
-    async def on_load_home(self):
-        """Instant on_load event for landing page: loads with zero lag."""
+    def on_load_home(self):
+        """Instant on_load event for landing page: warms backend and hydrates cache in background."""
         self.active_tab = "home"
-        # Non-blocking hydration in background if cache is empty
-        if not self.datasets:
-            asyncio.create_task(self.fetch_datasets())
-        if not self.recent_jobs:
-            asyncio.create_task(self.fetch_recent_jobs())
         if not self.active_job_id and self.recent_jobs:
             self.active_job_id = self.recent_jobs[0].job_id
+        if not self.datasets or not self.recent_jobs:
+            return AppState.hydrate_workspace
 
     async def handle_hero_submit(self):
         """Handle submit from the hero input box on the Home screen: opens chat and sends message."""

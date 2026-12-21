@@ -1,5 +1,4 @@
 /* Neo-morphic 60% + Minimalist 40% Design System */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
 
 :root {
   /* Motion Design Tokens (Single Source of Truth) */
@@ -116,7 +115,6 @@
 :root[data-theme="light"],
 html[data-theme="light"],
 body[data-theme="light"],
-body:has(.theme-light),
 [data-theme="light"],
 .theme-light {
   /* Light Theme - Clean Crisp Solid White */
@@ -206,7 +204,6 @@ body:has(.theme-light),
 :root[data-theme="dark"],
 html[data-theme="dark"],
 body[data-theme="dark"],
-body:has(.theme-dark),
 [data-theme="dark"],
 .theme-dark,
 .dark {
@@ -335,7 +332,6 @@ body::before {
 :root[data-theme="light"] body::before,
 html[data-theme="light"] body::before,
 body[data-theme="light"]::before,
-body:has(.theme-light)::before,
 .theme-light::before {
   background: radial-gradient(circle at 12% 16%, rgba(244, 214, 222, 0.5) 0%, transparent 45%),
               radial-gradient(circle at 88% 84%, rgba(210, 228, 250, 0.5) 0%, transparent 45%),
@@ -795,22 +791,20 @@ div:has(> a[href*="reflex.dev"]) {
   animation: none !important;
 }
 
-/* Fast responsive hover states with no layout reflow */
+/* Fast responsive hover states (GPU transform only, zero box-shadow repaint) */
 .landing-feature-card {
-  transition: transform 140ms ease-out, box-shadow 140ms ease-out !important;
+  transition: transform 140ms ease-out !important;
 }
 .landing-feature-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-raised) !important;
 }
 
 .landing-benchmark-card {
-  transition: transform 140ms ease-out, box-shadow 140ms ease-out !important;
+  transition: transform 140ms ease-out, border-color 140ms ease-out !important;
   cursor: pointer;
 }
 .landing-benchmark-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-raised) !important;
   border-color: var(--accent) !important;
 }
 
@@ -889,7 +883,6 @@ div:has(> a[href*="reflex.dev"]) {
 
 .page-transition {
   animation: page-enter var(--dur-page) var(--ease-out) both;
-  will-change: transform, opacity;
 }
 
 /* Stagger up to 6 child sections / cards */
@@ -904,13 +897,12 @@ div:has(> a[href*="reflex.dev"]) {
 .page-transition > * > *:nth-child(5) { animation-delay: calc(4 * var(--dur-stagger)); }
 .page-transition > * > *:nth-child(6) { animation-delay: calc(5 * var(--dur-stagger)); }
 
-/* Content Visibility Optimization for Long Offscreen Sections */
+/* Keep offscreen sections immediately laid out to avoid scroll jumping */
 #features,
 #how-it-works,
 .landing-upload-card,
 .past-reports-table {
-  content-visibility: auto;
-  contain-intrinsic-size: 600px;
+  contain: layout style;
 }
 
 /* Universal Button & Interaction Tactile Feedback (STEP 4) */
@@ -1025,10 +1017,9 @@ button:focus-visible,
   }
 }
 
-/* Chat Message Entrance (STEP 4) */
+/* Chat Message Entrance (zero permanent will-change layer waste) */
 .chat-message-bubble {
   animation: page-enter 150ms var(--ease-out) both;
-  will-change: transform, opacity;
 }
 
 /* Hero CTA Primary Button */

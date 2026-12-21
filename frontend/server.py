@@ -1,6 +1,6 @@
-"""Production standalone server for Reflex frontend on Render.
-Serves static Next/React assets and Reflex WebSocket state engine in a single lightweight Uvicorn process.
-Memory footprint: ~45MB (well below Render's 512MB limit).
+"""Production standalone server for Reflex frontend on Vercel / container hosts.
+Serves static compiled client assets (with immutable CDN cache headers + gzip)
+and the Reflex WebSocket state engine in a single lightweight Uvicorn process.
 """
 import os
 from pathlib import Path
@@ -35,9 +35,52 @@ if not has_frontend_mount:
             print(f"Fallback mounted static frontend from {static_dir}", flush=True)
             break
 
+
+class StaticCacheHeadersMiddleware:
+    """Pure ASGI middleware adding edge/browser Cache-Control headers for static assets.
+    Content-hashed /assets/* files are cached immutably so Vercel CDN serves them at the edge
+    instead of hitting the Python container on every page load.
+    """
+
+    def __init__(self, asgi_app):
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        if path.startswith("/assets/"):
+            cache_value = b"public, max-age=31536000, immutable"
+        elif path in ("/styles.css", "/glass_interactive.js", "/favicon.svg", "/bg-dark.svg", "/bg-light.svg"):
+            cache_value = b"public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+        else:
+            cache_value = None
+
+        if cache_value is None:
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_cache(message):
+            if message["type"] == "http.response.start" and message.get("status") == 200:
+                headers = [
+                    (k, v)
+                    for k, v in message.get("headers", [])
+                    if k.lower() != b"cache-control"
+                ]
+                headers.append((b"cache-control", cache_value))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_cache)
+
+
+api = StaticCacheHeadersMiddleware(api)
+
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "3000"))
-    print(f"Starting production server on 0.0.0.0:{port} with active event processor and WebSocket support...", flush=True)
+    print(f"Starting production server on 0.0.0.0:{port} with CDN cache headers and WebSocket support...", flush=True)
     try:
         import uvicorn
         uvicorn.run(
@@ -48,10 +91,10 @@ if __name__ == "__main__":
             forwarded_allow_ips="*",
             ws_ping_interval=25,
             ws_ping_timeout=30,
+            access_log=False,
         )
     except ImportError:
         import granian
         from granian.constants import Interfaces
         print("Uvicorn not found, running with Granian engine...", flush=True)
         granian.Granian(api, address="0.0.0.0", port=port, interface=Interfaces.ASGI).serve()
-

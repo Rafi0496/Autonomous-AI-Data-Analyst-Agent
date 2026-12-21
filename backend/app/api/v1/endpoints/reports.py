@@ -16,8 +16,6 @@ from backend.app.models.dataset import Dataset
 from backend.app.core.config import settings
 from backend.app.models.job import AnalysisJob
 from backend.app.models.user import User
-from backend.app.services.report_docx import generate_docx_report
-from backend.app.services.report_pdf import generate_pdf_report
 
 router = APIRouter()
 REPORTS_DIR = settings.REPORTS_DIR
@@ -94,6 +92,7 @@ def generate_report_for_job(
     }
     
     if fmt == "pdf":
+        from backend.app.services.report_pdf import generate_pdf_report
         generate_pdf_report(
             output_path=file_path,
             dataset_name=dataset_name,
@@ -104,6 +103,7 @@ def generate_report_for_job(
             model_name=model_name
         )
     else:
+        from backend.app.services.report_docx import generate_docx_report
         generate_docx_report(
             output_path=file_path,
             dataset_name=dataset_name,
