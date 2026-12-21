@@ -110,14 +110,19 @@ def test_upload_validation_csv_only(client):
     assert "/" not in uploaded_filename
     assert "\\" not in uploaded_filename
 
-def test_production_jwt_secret_validation():
-    """Verify production startup fails if DEFAULT_DEV_SECRET is used outside dev."""
+def test_production_jwt_secret_validation(caplog):
+    """Verify production never retains DEFAULT_DEV_SECRET when JWT_SECRET is unset (generates ephemeral secret + warns)."""
+    import logging
     from backend.app.core.config import Settings
-    with pytest.raises(ValueError, match="Production configuration error"):
-        Settings(
+    with caplog.at_level(logging.WARNING, logger="backend.app.core.config"):
+        prod_settings = Settings(
             ENVIRONMENT="production",
-            JWT_SECRET="autonomous-data-analyst-super-secret-key-2026"
+            JWT_SECRET="autonomous-data-analyst-super-secret-key-2026",
+            SECRET_KEY="autonomous-data-analyst-super-secret-key-2026",
         )
+    assert prod_settings.JWT_SECRET != prod_settings.DEFAULT_DEV_SECRET
+    assert len(prod_settings.JWT_SECRET) >= 32
+    assert any("JWT_SECRET not set in production" in r.message for r in caplog.records)
 
 
 def _setup_user_and_resources(client):

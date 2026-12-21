@@ -819,6 +819,21 @@ class AppState(rx.State):
             self.upload_ui_state = "failed"
             self.upload_error_reason = f"Upload failed: {str(e)}"
 
+    async def handle_landing_upload(self, files: List[rx.UploadFile]):
+        """Upload directly from the landing page dropzone and open /upload workspace."""
+        result = await self.handle_upload(files)
+        if self.upload_ui_state == "ready":
+            return [rx.redirect("/upload"), rx.toast.success(f"{self.selected_dataset_name} ready for analysis!", position="bottom-right")]
+        return [rx.redirect("/upload"), result] if result is not None else rx.redirect("/upload")
+
+    async def handle_chat_form_submit(self, form_data: Dict[str, Any]):
+        """Submit chat prompt directly from uncontrolled form (zero debounce race!)."""
+        prompt = str(form_data.get("prompt", "")).strip()
+        if not prompt or self.is_chatting:
+            return
+        self.chat_input = prompt
+        return await self.send_chat_message()
+
     async def load_sample(self, sample_name: str):
         """Quick load benchmark dataset with full state transitions."""
         self.upload_ui_state = "processing"

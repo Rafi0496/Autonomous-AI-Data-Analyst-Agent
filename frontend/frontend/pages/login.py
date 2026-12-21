@@ -253,9 +253,9 @@ def login_page() -> rx.Component:
             padding="1.5rem",
             class_name="neu-page-container",
         ),
-        background_color=BG_COLOR,
+        background_color="transparent",
         color=TEXT_COLOR,
         font_family=FONT_SANS,
         min_height="100vh",
-        width="100vw",
+        width="100%",
     )

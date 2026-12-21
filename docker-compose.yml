@@ -48,6 +48,7 @@ services:
         condition: service_healthy
     environment:
       - ENVIRONMENT=dev
+      - PORT=8000
       - DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/analyst_db
       - REDIS_URL=redis://redis:6379/0
       - JWT_SECRET=dev-secret-key-do-not-use-in-production-2026

@@ -1,5 +1,4 @@
-"""App Layout Shell with Neumorphic 60% + Minimalist 40% design, responsive sidebar, and centered column."""
-from typing import Optional
+"""App Layout Shell with unified single-source-of-truth theming, responsive sidebar, and clear page header."""
 import reflex as rx
 from frontend.components.neu_components import (
     neu_button,
@@ -14,12 +13,45 @@ from frontend.theme import (
     FONT_SANS,
     RADIUS_FULL,
     RADIUS_MD,
-    SHADOW_INSET,
     SHADOW_RAISED_SM,
     SURFACE_COLOR,
     TEXT_COLOR,
     TEXT_MUTED,
 )
+
+
+def theme_toggle_button() -> rx.Component:
+    """Zero-lag atomic theme toggle button. Icons are swapped purely via html[data-theme] CSS."""
+    return rx.box(
+        rx.box(
+            rx.icon(tag="moon", size=15, color=TEXT_COLOR),
+            class_name="theme-icon-dark",
+            align_items="center",
+            justify_content="center",
+        ),
+        rx.box(
+            rx.icon(tag="sun", size=15, color=TEXT_COLOR),
+            class_name="theme-icon-light",
+            align_items="center",
+            justify_content="center",
+        ),
+        display="inline-flex",
+        align_items="center",
+        justify_content="center",
+        width="34px",
+        height="34px",
+        border_radius=RADIUS_FULL,
+        background_color=SURFACE_COLOR,
+        border="1px solid var(--border-subtle)",
+        box_shadow=SHADOW_RAISED_SM,
+        cursor="pointer",
+        on_click=rx.call_script("window.__toggleThemeInstant?.();"),
+        _hover={"border_color": "var(--border-strong)", "transform": "translateY(-1px)"},
+        _active={"transform": "scale(0.95)"},
+        transition="transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out)",
+        title="Toggle dark / light theme",
+        custom_attrs={"aria-label": "Toggle dark or light theme", "role": "button", "tabindex": "0"},
+    )
 
 
 def auth_modal() -> rx.Component:
@@ -167,121 +199,125 @@ def auth_modal() -> rx.Component:
     )
 
 
-def top_status_bar() -> rx.Component:
-    """Clean top bar with mobile menu trigger on left and theme toggle + user badge on right."""
-    return rx.hstack(
-        # Mobile hamburger toggle (<900px)
-        rx.box(
-            neu_icon_button(
-                icon="menu",
-                on_click=[rx.call_script("window.__toggleSidebarInstant?.();"), AppState.toggle_sidebar],
-                size=16,
-                tooltip="Open navigation menu",
+def top_status_bar(page_title: str = "") -> rx.Component:
+    """Structured top bar with mobile menu trigger, page title, theme toggle, and user badge."""
+    return rx.box(
+        rx.hstack(
+            # Mobile hamburger toggle (<900px)
+            rx.box(
+                neu_icon_button(
+                    icon="menu",
+                    on_click=rx.call_script("window.__toggleSidebarInstant?.();"),
+                    size=16,
+                    tooltip="Open navigation menu",
+                ),
+                display=["block", "block", "none"],
             ),
-            display=["block", "block", "none"],
-        ),
-        # Waking up server indicator
-        rx.cond(
-            AppState.is_server_waking,
+            # Clear current page heading
+            rx.cond(
+                page_title != "",
+                rx.text(
+                    page_title,
+                    font_size="1.05rem",
+                    font_weight="700",
+                    color=TEXT_COLOR,
+                    letter_spacing="-0.015em",
+                ),
+            ),
+            # Waking up server indicator
+            rx.cond(
+                AppState.is_server_waking,
+                rx.hstack(
+                    rx.icon(tag="activity", size=13, color=ACCENT_COLOR, class_name="neu-active-step-pulse"),
+                    rx.text("Waking up the server...", font_size="0.75rem"),
+                    class_name="server-waking-banner",
+                    spacing="2",
+                    align_items="center",
+                ),
+            ),
+            rx.spacer(),
+            # Top-right quick actions
             rx.hstack(
-                rx.icon(tag="activity", size=13, color=ACCENT_COLOR, class_name="neu-active-step-pulse"),
-                rx.text("Waking up the server... Please allow a few seconds", font_size="0.75rem"),
-                class_name="server-waking-banner",
+                theme_toggle_button(),
+                rx.cond(
+                    AppState.is_authenticated,
+                    rx.box(
+                        rx.hstack(
+                            rx.box(
+                                width="6px",
+                                height="6px",
+                                border_radius=RADIUS_FULL,
+                                background_color="var(--status-success)",
+                            ),
+                            rx.text(
+                                AppState.current_user_name,
+                                font_size="0.78rem",
+                                font_weight="500",
+                                color=TEXT_COLOR,
+                            ),
+                            spacing="2",
+                            align_items="center",
+                        ),
+                        padding="0.35rem 0.75rem",
+                        border_radius=RADIUS_FULL,
+                        background_color=SURFACE_COLOR,
+                        border="1px solid var(--border-subtle)",
+                        box_shadow=SHADOW_RAISED_SM,
+                    ),
+                    neu_button(
+                        "Sign In",
+                        variant="secondary",
+                        padding="0.4rem 0.9rem",
+                        font_size="0.78rem",
+                        on_click=AppState.toggle_auth_dialog,
+                    ),
+                ),
                 spacing="2",
                 align_items="center",
             ),
-        ),
-        rx.spacer(),
-        # Top-right quick actions: Theme toggle + Auth badge
-        rx.hstack(
-            rx.box(
-                rx.icon(
-                    tag=rx.cond(AppState.theme_mode == "dark", "moon", "sun"),
-                    size=15,
-                    color=TEXT_COLOR,
-                ),
-                padding="0.45rem",
-                border_radius=RADIUS_FULL,
-                background_color=SURFACE_COLOR,
-                box_shadow=SHADOW_RAISED_SM,
-                cursor="pointer",
-                on_click=[rx.call_script("window.__toggleThemeInstant?.();"), AppState.toggle_theme],
-                _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
-                _active={"transform": "scale(0.97)"},
-                transition="transform var(--dur-hover) var(--ease-out)",
-                title="Toggle light/dark theme",
-            ),
-            rx.cond(
-                AppState.is_authenticated,
-                rx.box(
-                    rx.hstack(
-                        rx.box(
-                            width="6px",
-                            height="6px",
-                            border_radius=RADIUS_FULL,
-                            background_color="var(--status-success)",
-                        ),
-                        rx.text(
-                            AppState.current_user_name,
-                            font_size="0.75rem",
-                            font_weight="500",
-                            color=TEXT_COLOR,
-                        ),
-                        spacing="2",
-                        align_items="center",
-                    ),
-                    padding="0.35rem 0.75rem",
-                    border_radius=RADIUS_FULL,
-                    background_color=SURFACE_COLOR,
-                    box_shadow=SHADOW_RAISED_SM,
-                ),
-                neu_button(
-                    "Sign In",
-                    variant="secondary",
-                    padding="0.35rem 0.75rem",
-                    font_size="0.75rem",
-                    on_click=AppState.toggle_auth_dialog,
-                ),
-            ),
-            spacing="2",
+            width="100%",
             align_items="center",
+            padding_y="0.85rem",
+            padding_x="1.5rem",
         ),
         width="100%",
-        padding_y="1rem",
-        padding_x="1.5rem",
-        align_items="center",
+        border_bottom="1px solid var(--border-subtle)",
+        background_color="var(--navbar-bg)",
+        backdrop_filter="blur(10px)",
+        position="sticky",
+        top="0",
+        z_index="30",
     )
 
 
 def landing_navbar() -> rx.Component:
-    """Dedicated modern landing page navigation bar with brand, anchor links, theme toggle, and Get Started CTA."""
+    """Clean, aligned landing navigation bar."""
     return rx.box(
         rx.hstack(
             # Left: Brand Logo & Title
             rx.link(
                 rx.hstack(
                     rx.box(
-                        rx.icon(tag="bot", size=20, color="#FFFFFF"),
-                        padding="0.5rem",
+                        rx.icon(tag="bot", size=19, color="#FFFFFF"),
+                        padding="0.45rem",
                         border_radius=RADIUS_MD,
                         background_color=ACCENT_COLOR,
-                        box_shadow=SHADOW_RAISED_SM,
                         flex_shrink=0,
                     ),
                     rx.vstack(
                         rx.text(
                             "AutoAnalyst",
-                            font_size="1.15rem",
+                            font_size="1.05rem",
                             font_weight="700",
                             color=TEXT_COLOR,
                             letter_spacing="-0.02em",
-                            line_height="1.2",
+                            line_height="1.15",
                         ),
                         rx.text(
                             "Autonomous AI Agent",
-                            font_size="0.7rem",
+                            font_size="0.68rem",
                             color=TEXT_MUTED,
-                            letter_spacing="0.04em",
+                            letter_spacing="0.03em",
                         ),
                         spacing="0",
                         align_items="flex-start",
@@ -297,39 +333,19 @@ def landing_navbar() -> rx.Component:
 
             # Center: Anchor Links (Desktop)
             rx.hstack(
+                rx.link("Upload", href="#upload-section", class_name="landing-nav-link"),
                 rx.link("Features", href="#features", class_name="landing-nav-link"),
                 rx.link("How It Works", href="#how-it-works", class_name="landing-nav-link"),
-                rx.link("Benchmarks", href="#benchmarks", class_name="landing-nav-link"),
-                rx.link("Upload", href="#upload-section", class_name="landing-nav-link"),
-                spacing="2",
+                spacing="1",
                 align_items="center",
                 display=["none", "none", "flex"],
             ),
 
             rx.spacer(),
 
-            # Right: Theme Toggle + Auth Button + Primary "Get Started" CTA
+            # Right: Theme Toggle + Sign In + Get Started CTA
             rx.hstack(
-                # Theme toggle button
-                rx.box(
-                    rx.icon(
-                        tag=rx.cond(AppState.theme_mode == "dark", "moon", "sun"),
-                        size=16,
-                        color=TEXT_COLOR,
-                    ),
-                    padding="0.5rem",
-                    border_radius=RADIUS_FULL,
-                    background_color=SURFACE_COLOR,
-                    box_shadow=SHADOW_RAISED_SM,
-                    cursor="pointer",
-                    on_click=[rx.call_script("window.__toggleThemeInstant?.();"), AppState.toggle_theme],
-                    _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"},
-                    _active={"transform": "scale(0.97)"},
-                    transition="transform var(--dur-hover) var(--ease-out)",
-                    title="Toggle theme",
-                ),
-
-                # Sign In button
+                theme_toggle_button(),
                 rx.cond(
                     AppState.is_authenticated,
                     rx.box(
@@ -342,41 +358,38 @@ def landing_navbar() -> rx.Component:
                         padding="0.4rem 0.85rem",
                         border_radius=RADIUS_FULL,
                         background_color=SURFACE_COLOR,
-                        box_shadow=SHADOW_RAISED_SM,
+                        border="1px solid var(--border-subtle)",
                     ),
                     neu_button(
                         "Sign In",
                         variant="secondary",
-                        padding="0.45rem 0.9rem",
-                        font_size="0.8rem",
+                        padding="0.45rem 0.95rem",
+                        font_size="0.82rem",
                         on_click=AppState.toggle_auth_dialog,
                     ),
                 ),
-
-                # The primary GET STARTED Button
                 rx.link(
                     neu_button(
                         rx.hstack(
-                            rx.text("Get Started", font_weight="600", font_size="0.85rem"),
-                            rx.icon(tag="arrow-right", size=15),
+                            rx.text("Get Started", font_weight="600", font_size="0.82rem"),
+                            rx.icon(tag="arrow-right", size=14),
                             spacing="2",
                             align_items="center",
                         ),
                         variant="primary",
-                        padding="0.5rem 1.15rem",
+                        padding="0.48rem 1.05rem",
                     ),
                     href="/upload",
                     text_decoration="none",
                 ),
-
-                spacing="3",
+                spacing="2",
                 align_items="center",
             ),
             width="100%",
             max_width="1180px",
             margin="0 auto",
             padding_x="1.5rem",
-            padding_y="0.85rem",
+            padding_y="0.75rem",
             align_items="center",
         ),
         class_name="landing-navbar",
@@ -385,13 +398,13 @@ def landing_navbar() -> rx.Component:
 
 
 def landing_layout(content: rx.Component) -> rx.Component:
-    """Dedicated full-width landing layout without operational sidebar until Get Started is clicked."""
+    """Full-width landing layout inheriting theme strictly from html[data-theme]."""
     return rx.box(
         landing_navbar(),
         rx.box(
             content,
             width="100%",
-            max_width="1180px",
+            max_width="1160px",
             margin="0 auto",
             padding_x="1.5rem",
             padding_bottom="4rem",
@@ -404,30 +417,28 @@ def landing_layout(content: rx.Component) -> rx.Component:
         font_family=FONT_SANS,
         min_height="100vh",
         width="100%",
-        class_name=rx.cond(AppState.theme_mode == "light", "theme-light", "theme-dark"),
     )
 
 
-def app_layout(page_title: str, content: rx.Component, max_width: str = "820px") -> rx.Component:
-    """Standard app shell: Fixed left sidebar + calm centered content column (max ~820px)."""
+def app_layout(page_title: str, content: rx.Component, max_width: str = "1080px") -> rx.Component:
+    """Standard workspace shell: collapsible left sidebar + sticky header + spacious content column."""
     return rx.box(
-        # Mobile Scrim (<900px drawer overlay)
+        # Mobile drawer scrim (<900px)
         rx.box(
-            class_name=rx.cond(~AppState.sidebar_collapsed, "sidebar-scrim visible", "sidebar-scrim"),
-            on_click=[rx.call_script("window.__toggleSidebarInstant?.();"), AppState.toggle_sidebar],
-            display=["block", "block", "none"],
+            class_name="sidebar-scrim",
+            on_click=rx.call_script("window.__closeMobileSidebar?.();"),
         ),
         rx.hstack(
             sidebar(),
             rx.vstack(
-                top_status_bar(),
-                # Centered content column with enter transition (max ~820px)
+                top_status_bar(page_title),
                 rx.box(
                     content,
                     width="100%",
                     max_width=max_width,
                     margin="0 auto",
                     padding_x="1.5rem",
+                    padding_y="1.5rem",
                     padding_bottom="3rem",
                     class_name="neu-page-container page-transition",
                     key=f"page-{page_title.lower().replace(' ', '-')}",
@@ -435,20 +446,19 @@ def app_layout(page_title: str, content: rx.Component, max_width: str = "820px")
                 auth_modal(),
                 width="100%",
                 min_height="100vh",
-                overflow_y="auto",
                 spacing="0",
-                align_items="center",
+                align_items="stretch",
                 flex="1",
+                min_width="0",
             ),
             spacing="0",
             width="100%",
             min_height="100vh",
-            align_items="flex-start",
+            align_items="stretch",
         ),
         background_color="transparent",
         color=TEXT_COLOR,
         font_family=FONT_SANS,
         min_height="100vh",
         width="100%",
-        class_name=rx.cond(AppState.theme_mode == "light", "theme-light", "theme-dark"),
     )

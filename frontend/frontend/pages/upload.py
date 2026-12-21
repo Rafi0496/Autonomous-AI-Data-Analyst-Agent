@@ -591,6 +591,7 @@ def cleaning_summary_card() -> rx.Component:
                     ),
                     padding="0.85rem",
                     width="100%",
+                    overflow_x="auto",
                 ),
             ),
 
@@ -629,6 +630,7 @@ def cleaning_summary_card() -> rx.Component:
                     ),
                     padding="0.85rem",
                     width="100%",
+                    overflow_x="auto",
                 ),
             ),
 
@@ -832,5 +834,5 @@ def upload_page() -> rx.Component:
             spacing="4",
             width="100%",
         ),
-        max_width="820px",
+        max_width="1040px",
     )

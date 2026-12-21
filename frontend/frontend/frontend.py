@@ -27,7 +27,7 @@ app = rx.App(
         rx.el.link(rel="preconnect", href="https://fonts.googleapis.com"),
         rx.el.link(rel="preconnect", href="https://fonts.gstatic.com", cross_origin="anonymous"),
         rx.el.script(
-            "(function(){try{var t=localStorage.getItem('aa_theme_mode')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();"
+            "(function(){try{var t=localStorage.getItem('aa_theme_mode')||localStorage.getItem('theme')||'dark';if(t!=='light'&&t!=='dark')t='dark';localStorage.setItem('aa_theme_mode',t);localStorage.setItem('theme',t);var h=document.documentElement;h.setAttribute('data-theme',t);h.classList.remove('light','dark');h.classList.add(t);h.style.colorScheme=t;}catch(e){}})();"
         ),
         rx.el.script(src="/glass_interactive.js", defer=True),
     ],

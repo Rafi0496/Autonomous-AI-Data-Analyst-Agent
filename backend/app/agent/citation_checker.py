@@ -29,6 +29,8 @@ def extract_numeric_tokens(text: str) -> List[float]:
     text_clean = re.sub(r"(?:^|(?<=[.!?\n]))\s*\(?\d+\)?[.\-:]\s+", " ", text_clean)
     # 4. Strip step / stage / source references like 'step 1', 'round 2', 'source 1'
     text_clean = re.sub(r"\b(?:step|round|stage|source|insight|item|phase)\s+\d+\b", " ", text_clean, flags=re.IGNORECASE)
+    # 5. Strip score scale denominators like '/100' or 'out of 100' while keeping the score value itself verified
+    text_clean = re.sub(r"(?:/|\bout\s+of\s+)100\b", " ", text_clean, flags=re.IGNORECASE)
 
     # Regex matching numbers with optional decimals, commas, negatives, currency, or percentages
     pattern = r"[-+]?\$?\b(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?\b"
@@ -55,7 +57,8 @@ def normalize_key(k: str) -> str:
 def build_source_index(
     structured_results: Optional[List[Dict[str, Any]]] = None,
     dataset_profile: Optional[Dict[str, Any]] = None,
-    insights: Optional[List[Any]] = None
+    insights: Optional[List[Any]] = None,
+    cleaning_report: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Dict[str, Any]]:
     """
     Build an indexed map of sources: source_id -> {metric_key: numeric_value}.
@@ -206,6 +209,30 @@ def build_source_index(
         source_index["cleaning"] = prof_metrics
         source_index["data_quality"] = prof_metrics
 
+    # 4. Register Cleaning Report (sentinels, invalids, returns, imputation rates)
+    if cleaning_report:
+        cl_dict = cleaning_report.model_dump() if hasattr(cleaning_report, "model_dump") else cleaning_report
+        cl_metrics = extract_flat_metrics(cl_dict)
+        if isinstance(cl_dict, dict):
+            for col_stats in (cl_dict.get("column_imputation_stats") or {}).values():
+                if isinstance(col_stats, dict) and isinstance(col_stats.get("imputation_rate"), (int, float)):
+                    pct = round(float(col_stats["imputation_rate"]) * 100, 1)
+                    cl_metrics[normalize_key(str(pct))] = pct
+            for s in (cl_dict.get("sentinels_detected") or []):
+                if isinstance(s, dict):
+                    if s.get("sentinel_value") is not None:
+                        try:
+                            cl_metrics[normalize_key("sentinel_value")] = float(s["sentinel_value"])
+                            cl_metrics[normalize_key(str(s["sentinel_value"]))] = float(s["sentinel_value"])
+                        except Exception:
+                            pass
+                    if s.get("count") is not None:
+                        cl_metrics[normalize_key("count")] = float(s["count"])
+                        cl_metrics[normalize_key(str(s["count"]))] = float(s["count"])
+        source_index["cleaning_report"] = cl_metrics
+        source_index.setdefault("cleaning", {}).update(cl_metrics)
+        source_index.setdefault("data_quality", {}).update(cl_metrics)
+
     return source_index
 
 def verify_bound_claim(
@@ -340,7 +367,8 @@ def validate_citations(
     structured_results: List[Dict[str, Any]],
     dataset_profile: Optional[Dict[str, Any]] = None,
     insights: Optional[List[Any]] = None,
-    tolerance: float = 0.05
+    tolerance: float = 0.05,
+    cleaning_report: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Programmatically verify all numeric claims in the synthesis output using bound checking.
@@ -349,7 +377,12 @@ def validate_citations(
     - Strips offending sentences if unverified claims/numbers persist.
     - Returns audit details including pre-strip and post-strip verification rates.
     """
-    source_index = build_source_index(structured_results, dataset_profile, insights=insights)
+    source_index = build_source_index(
+        structured_results,
+        dataset_profile,
+        insights=insights,
+        cleaning_report=cleaning_report,
+    )
     
     # Collect narrative text
     exec_summary = synthesis_result.get("executive_summary", "")

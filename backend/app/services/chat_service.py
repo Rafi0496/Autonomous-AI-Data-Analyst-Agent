@@ -149,9 +149,10 @@ def answer_heuristic_question(
         invalids = cleaning_report.get("invalid_values_detected", [])
         returns = cleaning_report.get("suspected_returns", [])
         imputations = cleaning_report.get("column_imputation_stats", {})
-        q_score = profile.get("quality_summary", {}).get("quality_score", 100.0)
-        
-        parts = [f"Dataset data quality score is {q_score}/100."]
+        q_score = profile.get("quality_summary", {}).get("quality_score")
+        parts: List[str] = []
+        if q_score is not None:
+            parts.append(f"Dataset data quality score is {q_score}/100.")
         if sentinels:
             s_details = ", ".join(f"{s.get('column')} (value {s.get('sentinel_value')}: {s.get('count')} rows)" for s in sentinels)
             parts.append(f"Sentinels sanitized: {s_details}.")
@@ -165,6 +166,8 @@ def answer_heuristic_question(
             high_imp = [f"{col} ({round(stat.get('imputation_rate', 0)*100, 1)}%)" for col, stat in imputations.items() if stat.get('imputation_rate', 0) > 0.05]
             if high_imp:
                 parts.append(f"Key imputation rates: {', '.join(high_imp)}.")
+        if not parts:
+            parts.append("All observed records passed validation rules with no invalid sentinels or domain anomalies detected.")
         
         dq_insights = [ins for ins in insights if ins.get("type") == "data_quality"]
         for dqi in dq_insights:
@@ -486,7 +489,8 @@ def process_chat_question(
         synthesis_result={"executive_summary": chat_result.answer, "claims": chat_result.claims},
         structured_results=all_facts_results,
         dataset_profile=profile,
-        insights=insights
+        insights=insights,
+        cleaning_report=cleaning_report,
     )
 
     if not verification.get("is_valid", True):
@@ -497,7 +501,8 @@ def process_chat_question(
             synthesis_result={"executive_summary": chat_result.answer, "claims": chat_result.claims},
             structured_results=all_facts_results,
             dataset_profile=profile,
-            insights=insights
+            insights=insights,
+            cleaning_report=cleaning_report,
         )
 
         if not verification.get("is_valid", True):

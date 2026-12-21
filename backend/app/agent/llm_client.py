@@ -431,10 +431,14 @@ class HeuristicClient(LLMClient):
             invalids = cleaning_report.get("invalid_values_detected", [])
             returns = cleaning_report.get("suspected_returns", [])
             imputations = cleaning_report.get("column_imputation_stats", {})
-            q_score = profile.get("quality_summary", {}).get("quality_score", 100.0)
+            q_score = profile.get("quality_summary", {}).get("quality_score")
+            if q_score is None:
+                q_score = profile.get("quality_score")
 
-            parts = [f"Dataset data quality score is {q_score}/100."]
-            claims.append({"text": f"quality score is {q_score}/100", "source_id": "profile", "metric_key": "quality_score", "value": float(q_score), "unit": "/100"})
+            parts: List[str] = []
+            if q_score is not None:
+                parts.append(f"Dataset data quality score is {q_score} out of 100.")
+                claims.append({"text": f"quality score is {q_score}", "source_id": "profile", "metric_key": "quality_score", "value": float(q_score), "unit": ""})
             if sentinels:
                 s_details = ", ".join(f"{s.get('column')} (value {s.get('sentinel_value')}: {s.get('count')} rows)" for s in sentinels)
                 parts.append(f"Sentinels sanitized: {s_details}.")
@@ -444,16 +448,35 @@ class HeuristicClient(LLMClient):
                             claims.append({"text": str(s.get('sentinel_value')), "source_id": "cleaning_report", "metric_key": "sentinel_value", "value": float(s.get("sentinel_value")), "unit": ""})
                         except Exception:
                             pass
+                    if s.get("count") is not None:
+                        try:
+                            claims.append({"text": str(s.get("count")), "source_id": "cleaning_report", "metric_key": "count", "value": float(s.get("count")), "unit": "rows"})
+                        except Exception:
+                            pass
             if invalids:
                 i_details = ", ".join(f"{iv.get('column')} ({iv.get('rule')}: {iv.get('count')} rows)" for iv in invalids)
                 parts.append(f"Domain invalid values removed: {i_details}.")
+                for iv in invalids:
+                    if iv.get("count") is not None:
+                        try:
+                            claims.append({"text": str(iv.get("count")), "source_id": "cleaning_report", "metric_key": "count", "value": float(iv.get("count")), "unit": "rows"})
+                        except Exception:
+                            pass
             if returns:
                 r_details = ", ".join(f"{sr.get('column')} ({sr.get('count')} rows)" for sr in returns)
                 parts.append(f"Suspected returns preserved: {r_details}.")
+                for sr in returns:
+                    if sr.get("count") is not None:
+                        try:
+                            claims.append({"text": str(sr.get("count")), "source_id": "cleaning_report", "metric_key": "count", "value": float(sr.get("count")), "unit": "rows"})
+                        except Exception:
+                            pass
             if imputations:
-                high_imp = [f"{col} ({round(stat.get('imputation_rate', 0)*100, 1)}%)" for col, stat in imputations.items() if stat.get('imputation_rate', 0) > 0.05]
-                if high_imp:
-                    parts.append(f"Key imputation rates: {', '.join(high_imp)}.")
+                high_imp_items = [(col, round(stat.get('imputation_rate', 0)*100, 1)) for col, stat in imputations.items() if stat.get('imputation_rate', 0) > 0.05]
+                if high_imp_items:
+                    parts.append(f"Key imputation rates: {', '.join(f'{col} ({pct}%)' for col, pct in high_imp_items)}.")
+                    for _, pct in high_imp_items:
+                        claims.append({"text": f"{pct}%", "source_id": "cleaning_report", "metric_key": str(pct), "value": float(pct), "unit": "%"})
             if not sentinels and not invalids and not returns and not imputations:
                 parts.append("All observed records passed validation rules with no invalid sentinels or domain anomalies detected.")
             answer_parts.append(" ".join(parts))

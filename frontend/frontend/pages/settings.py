@@ -158,24 +158,30 @@ def settings_page() -> rx.Component:
                             align_items="flex-start",
                         ),
                         rx.spacer(),
-                        # Toggle Switch between dark and light
+                        # Pure CSS theme toggle (zero server round-trip, never desyncs!)
                         neu_button(
                             rx.hstack(
-                                rx.icon(
-                                    tag=rx.cond(AppState.theme_mode == "dark", "moon", "sun"),
-                                    size=14,
-                                    color=ACCENT_COLOR,
+                                rx.box(
+                                    rx.icon(tag="moon", size=14, color=ACCENT_COLOR),
+                                    rx.text("Dark Mode", font_size="0.8rem", color=TEXT_COLOR),
+                                    class_name="theme-icon-dark",
+                                    display="inline-flex",
+                                    align_items="center",
+                                    gap="0.45rem",
                                 ),
-                                rx.text(
-                                    rx.cond(AppState.theme_mode == "dark", "Dark Mode", "Light Mode"),
-                                    font_size="0.8rem",
-                                    color=TEXT_COLOR,
+                                rx.box(
+                                    rx.icon(tag="sun", size=14, color=ACCENT_COLOR),
+                                    rx.text("Light Mode", font_size="0.8rem", color=TEXT_COLOR),
+                                    class_name="theme-icon-light",
+                                    display="inline-flex",
+                                    align_items="center",
+                                    gap="0.45rem",
                                 ),
                                 spacing="2",
                                 align_items="center",
                             ),
                             variant="secondary",
-                            on_click=[rx.call_script("window.__toggleThemeInstant?.();"), AppState.toggle_theme],
+                            on_click=rx.call_script("window.__toggleThemeInstant?.();"),
                         ),
                         spacing="3",
                         align_items="center",
@@ -306,4 +312,5 @@ def settings_page() -> rx.Component:
             spacing="4",
             width="100%",
         ),
+        max_width="920px",
     )
