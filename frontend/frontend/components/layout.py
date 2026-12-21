@@ -20,6 +20,19 @@ from frontend.theme import (
 )
 
 
+def flux_background_stage() -> rx.Component:
+    """GPU-composited 3D Fluid Flux ambient glass orbs & orbital perspective ring."""
+    return rx.box(
+        rx.box(class_name="flux-orb flux-orb-1"),
+        rx.box(class_name="flux-orb flux-orb-2"),
+        rx.box(class_name="flux-orb flux-orb-3"),
+        rx.box(class_name="flux-orb flux-orb-4"),
+        rx.box(class_name="flux-ring-3d"),
+        class_name="flux-bg-stage",
+        custom_attrs={"aria-hidden": "true"},
+    )
+
+
 def theme_toggle_button() -> rx.Component:
     """Zero-lag atomic theme toggle button. Icons are swapped purely via html[data-theme] CSS."""
     return rx.box(
@@ -281,9 +294,7 @@ def top_status_bar(page_title: str = "") -> rx.Component:
             padding_x="1.5rem",
         ),
         width="100%",
-        border_bottom="1px solid var(--border-subtle)",
-        background_color="var(--navbar-bg)",
-        backdrop_filter="blur(10px)",
+        class_name="workspace-topbar",
         position="sticky",
         top="0",
         z_index="30",
@@ -398,8 +409,9 @@ def landing_navbar() -> rx.Component:
 
 
 def landing_layout(content: rx.Component) -> rx.Component:
-    """Full-width landing layout inheriting theme strictly from html[data-theme]."""
+    """Full-width Fluid Flux Glass landing layout with 3D ambient orbs."""
     return rx.box(
+        flux_background_stage(),
         landing_navbar(),
         rx.box(
             content,
@@ -421,8 +433,9 @@ def landing_layout(content: rx.Component) -> rx.Component:
 
 
 def app_layout(page_title: str, content: rx.Component, max_width: str = "1080px") -> rx.Component:
-    """Standard workspace shell: collapsible left sidebar + sticky header + spacious content column."""
+    """Fluid Flux Glass workspace shell with 3D ambient orbs & collapsible glass sidebar."""
     return rx.box(
+        flux_background_stage(),
         # Mobile drawer scrim (<900px)
         rx.box(
             class_name="sidebar-scrim",

@@ -1,7 +1,7 @@
-"""Theme tokens and reusable neumorphic style dictionaries for Reflex."""
+"""Fluid Flux Glass Flow theme tokens & oval glass component styles for Reflex."""
 from typing import Dict, Any
 
-# Primary Palette & Tokens
+# Primary Palette & Tokens (all resolve dynamically via html[data-theme="dark|light"])
 BG_COLOR = "var(--bg)"
 SURFACE_COLOR = "var(--surface)"
 TEXT_COLOR = "var(--text-primary)"
@@ -40,7 +40,7 @@ ROSE_MIST_COLOR = "var(--color-rose-mist)"
 ROSE_MIST_SUBTLE = "var(--color-rose-mist-subtle)"
 ROSE_MIST_TEXT = "var(--color-rose-mist-text)"
 
-# Neumorphic Shadows
+# Glass Shadows
 SHADOW_DARK = "var(--shadow-dark)"
 SHADOW_LIGHT = "var(--shadow-light)"
 SHADOW_RAISED = "var(--shadow-raised)"
@@ -48,116 +48,87 @@ SHADOW_RAISED_SM = "var(--shadow-raised-sm)"
 SHADOW_INSET = "var(--shadow-inset)"
 SHADOW_INSET_DEEP = "var(--shadow-inset-deep)"
 
-# Radii (Consistent 8px grid alignment: 12 / 16 / 20 / 24)
+# Radii — Buttons & pills strictly use RADIUS_FULL (oval/capsule shape)
 RADIUS_SM = "12px"
-RADIUS_MD = "16px"
-RADIUS_LG = "20px"
-RADIUS_XL = "24px"
+RADIUS_MD = "18px"
+RADIUS_LG = "24px"
+RADIUS_XL = "28px"
 RADIUS_FULL = "9999px"
 
 # Typography
 FONT_SANS = "var(--font-sans)"
 FONT_SERIF = "var(--font-serif)"
 
-# Component Styles
+# Glass Card Styles
 CARD_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--glass-bg)",
+    "backdrop_filter": "var(--glass-blur)",
     "box_shadow": SHADOW_RAISED,
     "border_radius": RADIUS_LG,
     "padding": "1.5rem",
-    "border": "none",
-    "transition": "transform var(--dur-hover) var(--ease-out)",
-    "_hover": {"transform": "translateY(-1px)"},
-    "_active": {"transform": "scale(0.98)"},
+    "border": "1px solid var(--glass-border)",
 }
 
 CARD_SM_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--glass-bg)",
+    "backdrop_filter": "var(--glass-blur)",
     "box_shadow": SHADOW_RAISED_SM,
     "border_radius": RADIUS_MD,
     "padding": "1rem",
-    "border": "none",
-    "transition": "transform var(--dur-hover) var(--ease-out)",
-    "_hover": {"transform": "translateY(-1px)"},
-    "_active": {"transform": "scale(0.98)"},
+    "border": "1px solid var(--glass-border)",
 }
 
 INSET_CONTAINER_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--glass-sunken)",
+    "backdrop_filter": "var(--glass-blur-sm)",
     "box_shadow": SHADOW_INSET,
     "border_radius": RADIUS_MD,
     "padding": "1.25rem",
-    "border": "none",
+    "border": "1px solid var(--border-subtle)",
 }
 
+# Oval Pill Glass Buttons
 PRIMARY_BTN_STYLE: Dict[str, Any] = {
-    "background_color": ACCENT_COLOR,
+    "background": "var(--btn-primary-bg)",
     "color": ACCENT_TEXT,
-    "border_radius": RADIUS_MD,
-    "border": "none",
-    "font_weight": "500",
+    "border_radius": RADIUS_FULL,
+    "border": "1px solid var(--btn-primary-border)",
+    "font_weight": "600",
     "cursor": "pointer",
-    "padding": "0.6rem 1.25rem",
-    "box_shadow": "none",
-    "transition": "transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
-    "_hover": {
-        "background_color": ACCENT_HOVER,
-        "transform": "translateY(-1px)",
-    },
-    "_active": {
-        "transform": "scale(0.97)",
-    },
-    "_focus_visible": {
-        "outline": f"2px solid {ACCENT_COLOR}",
-        "outline_offset": "2px",
-    },
+    "padding": "0.62rem 1.45rem",
+    "box_shadow": "var(--btn-primary-shadow)",
 }
 
 SECONDARY_BTN_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--btn-glass-bg)",
     "color": TEXT_COLOR,
-    "box_shadow": SHADOW_RAISED,
-    "border_radius": RADIUS_MD,
-    "border": "none",
+    "box_shadow": "var(--btn-glass-shadow)",
+    "border_radius": RADIUS_FULL,
+    "border": "1px solid var(--glass-border)",
     "font_weight": "500",
     "cursor": "pointer",
-    "padding": "0.6rem 1.25rem",
-    "transition": "transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
-    "_hover": {
-        "transform": "translateY(-1px)",
-    },
-    "_active": {
-        "box_shadow": SHADOW_INSET,
-        "transform": "scale(0.97)",
-    },
-    "_focus_visible": {
-        "outline": f"2px solid {ACCENT_COLOR}",
-        "outline_offset": "2px",
-    },
+    "padding": "0.6rem 1.35rem",
+    "backdrop_filter": "var(--glass-blur-sm)",
 }
 
 INPUT_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--glass-sunken)",
     "box_shadow": SHADOW_INSET,
     "color": TEXT_COLOR,
-    "border_radius": RADIUS_MD,
-    "border": "2px solid transparent",
-    "padding": "0.65rem 1rem",
+    "border_radius": RADIUS_FULL,
+    "border": "1px solid var(--border-subtle)",
+    "padding": "0.65rem 1.15rem",
     "outline": "none",
-    "transition": "box-shadow 150ms ease, border-color 150ms ease",
-    "_focus_within": {
-        "box_shadow": SHADOW_INSET_DEEP,
-        "border_color": ACCENT_COLOR,
-    },
 }
 
 STATUS_PILL_STYLE: Dict[str, Any] = {
-    "background_color": SURFACE_COLOR,
+    "background": "var(--glass-bg)",
     "box_shadow": SHADOW_RAISED_SM,
     "border_radius": RADIUS_FULL,
-    "padding": "0.35rem 0.85rem",
-    "border": "none",
+    "padding": "0.3rem 0.85rem",
+    "border": "1px solid var(--glass-border)",
     "display": "inline-flex",
     "align_items": "center",
-    "gap": "0.5rem",
+    "gap": "0.45rem",
+    "backdrop_filter": "var(--glass-blur-sm)",
 }

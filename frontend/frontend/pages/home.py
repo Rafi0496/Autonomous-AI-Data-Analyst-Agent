@@ -171,20 +171,35 @@ def home_page() -> rx.Component:
     return landing_layout(
         rx.vstack(
             # =========================================================
-            # 1. HERO SECTION (Brand headline, badge, value prop, CTAs)
+            # 1. HERO SECTION (3D Floating Glass Prism + Oval Glass CTAs)
             # =========================================================
-            rx.vstack(
-                # Pill Badge
+            rx.box(
+                # Decorative 3D Rotating Glass Prism behind the hero text
                 rx.box(
-                    rx.hstack(
-                        rx.icon(tag="sparkles", size=13, color=ACCENT_COLOR),
-                        rx.text("AUTONOMOUS STATISTICAL AI AGENT • FACT-GROUNDED INTELLIGENCE", font_size="0.75rem"),
-                        spacing="2",
-                        align_items="center",
+                    rx.box(
+                        rx.box(class_name="hero-prism-face f1"),
+                        rx.box(class_name="hero-prism-face f2"),
+                        rx.box(class_name="hero-prism-face f3"),
+                        rx.box(class_name="hero-prism-face f4"),
+                        rx.box(class_name="hero-prism-face f5"),
+                        rx.box(class_name="hero-prism-face f6"),
+                        class_name="hero-prism-cube",
                     ),
-                    class_name="landing-badge-pill",
-                    margin_bottom="1.25rem",
+                    class_name="hero-prism-wrap",
+                    custom_attrs={"aria-hidden": "true"},
                 ),
+                rx.vstack(
+                    # Pill Badge
+                    rx.box(
+                        rx.hstack(
+                            rx.icon(tag="sparkles", size=13, color="var(--accent-2)"),
+                            rx.text("AUTONOMOUS STATISTICAL AI AGENT • FACT-GROUNDED INTELLIGENCE", font_size="0.72rem"),
+                            spacing="2",
+                            align_items="center",
+                        ),
+                        class_name="landing-badge-pill",
+                        margin_bottom="1.25rem",
+                    ),
 
                 # Main Hero Headline
                 rx.text(
@@ -224,8 +239,8 @@ def home_page() -> rx.Component:
                                 align_items="center",
                             ),
                             variant="primary",
-                            padding="0.8rem 1.85rem",
-                            border_radius=RADIUS_MD,
+                            padding="0.82rem 2rem",
+                            border_radius=RADIUS_FULL,
                         ),
                         href="/upload",
                         text_decoration="none",
@@ -241,8 +256,8 @@ def home_page() -> rx.Component:
                                 align_items="center",
                             ),
                             variant="secondary",
-                            padding="0.8rem 1.75rem",
-                            border_radius=RADIUS_MD,
+                            padding="0.82rem 1.9rem",
+                            border_radius=RADIUS_FULL,
                         ),
                         href="#upload-section",
                         text_decoration="none",
@@ -289,11 +304,15 @@ def home_page() -> rx.Component:
                     class_name="landing-trust-bar",
                 ),
 
-                spacing="0",
-                align_items="center",
+                    spacing="0",
+                    align_items="center",
+                    width="100%",
+                    padding_top=rx.breakpoints(initial="2rem", sm="3.5rem"),
+                    padding_bottom="3rem",
+                    class_name="hero-foreground",
+                ),
                 width="100%",
-                padding_top=rx.breakpoints(initial="2rem", sm="3.5rem"),
-                padding_bottom="3rem",
+                class_name="hero-3d-stage",
             ),
 
             # =========================================================
@@ -699,8 +718,8 @@ def home_page() -> rx.Component:
                                     align_items="center",
                                 ),
                                 variant="primary",
-                                padding="0.85rem 2.25rem",
-                                border_radius=RADIUS_MD,
+                                padding="0.9rem 2.5rem",
+                                border_radius=RADIUS_FULL,
                             ),
                             href="/upload",
                             text_decoration="none",

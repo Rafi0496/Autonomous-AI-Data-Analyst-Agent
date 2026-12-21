@@ -30,16 +30,23 @@ from frontend.theme import (
 )
 
 
-def neu_card(*children: rx.Component, sm: bool = False, **props) -> rx.Component:
-    """Neumorphic raised card container with soft 16-20px radii and dual tonal shadows."""
+def neu_card(*children: rx.Component, sm: bool = False, tilt: bool = True, **props) -> rx.Component:
+    """Fluid Flux glass card container with optional 3D cursor tilt & specular sheen."""
     base_style = CARD_SM_STYLE if sm else CARD_STYLE
-    merged = {**base_style, **props}
+    existing_cls = str(props.pop("class_name", "") or "").strip()
+    cls = f"neu-card {existing_cls}".strip() if existing_cls else "neu-card"
+    custom_attrs = dict(props.pop("custom_attrs", {}) or {})
+    if tilt:
+        custom_attrs.setdefault("data-tilt-3d", "true")
+    merged = {**base_style, "class_name": cls, "custom_attrs": custom_attrs, **props}
     return rx.box(*children, **merged)
 
 
 def neu_inset_card(*children: rx.Component, **props) -> rx.Component:
-    """Neumorphic inset container (pressed/sunken surface)."""
-    merged = {**INSET_CONTAINER_STYLE, **props}
+    """Sunken liquid-glass inset container."""
+    existing_cls = str(props.pop("class_name", "") or "").strip()
+    cls = f"neu-inset {existing_cls}".strip() if existing_cls else "neu-inset"
+    merged = {**INSET_CONTAINER_STYLE, "class_name": cls, **props}
     return rx.box(*children, **merged)
 
 
@@ -49,28 +56,28 @@ def neu_button(
     is_loading: Optional[Union[bool, rx.Var[bool]]] = None,
     **props,
 ) -> rx.Component:
-    """Neumorphic button.
-    Primary: Flat muted slate-teal (#4F7C82) fill with white text.
-    Secondary: Raised soft surface with dual tonal shadows.
-    """
+    """Oval capsule glass button across the entire app (border-radius: 9999px)."""
+    existing_cls = str(props.pop("class_name", "") or "").strip()
     if variant == "primary":
         base_style = PRIMARY_BTN_STYLE
+        variant_cls = "neu-btn-primary"
     elif variant == "secondary":
         base_style = SECONDARY_BTN_STYLE
+        variant_cls = "neu-btn-secondary"
     else:
         base_style = {
-            "background_color": "transparent",
+            "background": "transparent",
             "color": TEXT_MUTED,
-            "border": "none",
+            "border": "1px solid transparent",
             "cursor": "pointer",
-            "padding": "0.5rem 0.85rem",
-            "border_radius": RADIUS_MD,
-            "transition": "transform var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
-            "_hover": {"color": TEXT_COLOR, "background_color": SURFACE_COLOR, "transform": "translateY(-1px)"},
-            "_active": {"transform": "scale(0.97)"},
+            "padding": "0.5rem 1.05rem",
+            "border_radius": RADIUS_FULL,
         }
+        variant_cls = "neu-btn-ghost"
 
-    merged = {**base_style, **props}
+    cls = f"{variant_cls} {existing_cls}".strip() if existing_cls else variant_cls
+    merged = {**base_style, "class_name": cls, **props}
+    merged["border_radius"] = RADIUS_FULL
     if is_loading is not None:
         merged["is_loading"] = is_loading
 
@@ -191,12 +198,12 @@ def neu_tabs(
                         align_items="center",
                     ),
                     padding_y="0.45rem",
-                    padding_x="0.9rem",
-                    border_radius=RADIUS_MD,
+                    padding_x="1rem",
+                    border_radius=RADIUS_FULL,
                     cursor="pointer",
-                    background_color=rx.cond(
+                    background=rx.cond(
                         active_tab == tab["id"],
-                        SURFACE_COLOR,
+                        "var(--btn-glass-bg)",
                         "transparent",
                     ),
                     box_shadow=rx.cond(
@@ -204,9 +211,14 @@ def neu_tabs(
                         SHADOW_RAISED_SM,
                         "none",
                     ),
+                    border=rx.cond(
+                        active_tab == tab["id"],
+                        "1px solid var(--glass-border)",
+                        "1px solid transparent",
+                    ),
                     _hover={"transform": "translateY(-1px)"},
-                    _active={"transform": "scale(0.97)"},
-                    transition="transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out)",
+                    _active={"transform": "scale(0.96)"},
+                    transition="transform var(--dur-hover) var(--ease-spring), background-color var(--dur-hover) var(--ease-out)",
                     on_click=on_select(tab["id"]),
                 )
                 for tab in tabs
@@ -214,9 +226,10 @@ def neu_tabs(
             spacing="1",
             align_items="center",
         ),
-        background_color=SURFACE_COLOR,
+        background="var(--glass-sunken)",
         box_shadow=SHADOW_INSET,
-        border_radius=RADIUS_LG,
+        border_radius=RADIUS_FULL,
+        border="1px solid var(--glass-border)",
         padding="0.3rem",
         display="inline-block",
         **props,
@@ -376,11 +389,16 @@ def citation_chip(
     source: Optional[str] = None,
     on_click: Optional[Any] = None,
 ) -> rx.Component:
-    """Minimalist citation chip grounding an analytical finding in computed facts."""
+    """Oval glass citation chip grounding a finding without trailing colon when value is empty."""
+    label = rx.cond(
+        (value != "") & (value != None),
+        f"{metric_key}: {value}",
+        f"{metric_key}",
+    )
     return rx.box(
         rx.hstack(
             rx.icon(tag="bookmark", size=11, color=ACCENT_COLOR),
-            rx.text(f"{metric_key}: {value}", font_size="0.72rem", font_weight="500", color=TEXT_COLOR),
+            rx.text(label, font_size="0.72rem", font_weight="500", color=TEXT_COLOR),
             rx.cond(
                 source is not None,
                 rx.text(f"({source})", font_size="0.68rem", color=TEXT_MUTED),
@@ -388,15 +406,16 @@ def citation_chip(
             spacing="1",
             align_items="center",
         ),
-        background_color=SURFACE_COLOR,
+        background="var(--glass-bg)",
         box_shadow=SHADOW_RAISED_SM,
-        border_radius=RADIUS_SM,
-        padding="0.25rem 0.55rem",
+        border="1px solid var(--glass-border)",
+        border_radius=RADIUS_FULL,
+        padding="0.28rem 0.72rem",
         cursor="pointer" if on_click else "default",
         on_click=on_click,
-        _hover={"box_shadow": SHADOW_INSET, "transform": "translateY(-1px)"} if on_click else {},
-        _active={"transform": "scale(0.97)"} if on_click else {},
-        transition="transform var(--dur-hover) var(--ease-out)",
+        _hover={"transform": "translateY(-1px)", "border_color": "var(--glass-border-strong)"} if on_click else {},
+        _active={"transform": "scale(0.96)"} if on_click else {},
+        transition="transform var(--dur-hover) var(--ease-spring)",
         display="inline-block",
     )
 

@@ -153,7 +153,7 @@ def settings_page() -> rx.Component:
                         ),
                         rx.vstack(
                             rx.text("Visual Theme & Aesthetics", font_size="0.95rem", font_weight="600", color=TEXT_COLOR),
-                            rx.text("Neo-morphism 60% + Minimalism 40% with dual tonal shadows and slate-teal accent.", font_size="0.78rem", color=TEXT_MUTED),
+                            rx.text("Fluid Flux Glass Flow theme with translucent frosted surfaces, oval glass pills, and 3D depth animations.", font_size="0.78rem", color=TEXT_MUTED),
                             spacing="0",
                             align_items="flex-start",
                         ),

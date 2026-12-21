@@ -214,9 +214,9 @@ def sidebar() -> rx.Component:
                 rx.box(
                     rx.icon(tag="search", size=15, color=TEXT_MUTED),
                     padding="0.5rem",
-                    border_radius=RADIUS_MD,
-                    background_color="var(--surface-sunken)",
-                    border="1px solid var(--border-subtle)",
+                    border_radius=RADIUS_FULL,
+                    background="var(--glass-sunken)",
+                    border="1px solid var(--glass-border)",
                     cursor="pointer",
                     on_click=rx.call_script("window.__toggleSidebarInstant?.();"),
                     title="Expand sidebar to search",

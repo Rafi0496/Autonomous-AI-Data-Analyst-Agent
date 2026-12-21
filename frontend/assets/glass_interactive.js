@@ -1,7 +1,9 @@
 /**
- * Autonomous AI Data Analyst - Client-Side Instant Interaction Engine
- * Single source of truth for theme (html[data-theme] + Reflex localStorage 'theme'),
- * instant sidebar collapse/mobile drawer, and zero-debounce chat Enter submission.
+ * Autonomous AI Data Analyst — Fluid Flux Glass Interaction & 3D Tilt Engine
+ * - Single source of truth theme (html[data-theme] + Reflex localStorage 'theme')
+ * - Instant 0ms sidebar collapse & mobile drawer
+ * - Zero-debounce chat Enter submit
+ * - rAF-throttled interactive 3D cursor tilt + specular sheen on glass cards
  */
 (function() {
   function applyTheme(theme) {
@@ -27,11 +29,7 @@
     try {
       var sb = document.querySelector('.app-sidebar');
       if (sb && window.innerWidth > 900) {
-        if (localStorage.getItem('aa_sidebar_collapsed') === 'true') {
-          sb.classList.add('collapsed');
-        } else {
-          sb.classList.remove('collapsed');
-        }
+        sb.classList.toggle('collapsed', localStorage.getItem('aa_sidebar_collapsed') === 'true');
       }
     } catch (e) {}
   }
@@ -42,7 +40,7 @@
     restoreSidebarState();
   }
 
-  // 1. Atomic Instant Theme Toggle (0ms, zero server round-trip, never inverts!)
+  // 1. Atomic Instant Theme Toggle (0ms, zero inversion)
   window.__toggleThemeInstant = function() {
     try {
       var html = document.documentElement;
@@ -51,7 +49,6 @@
 
       html.classList.add('no-transition');
       applyTheme(next);
-
       requestAnimationFrame(function() {
         requestAnimationFrame(function() {
           html.classList.remove('no-transition');
@@ -62,7 +59,7 @@
     }
   };
 
-  // 2. Instant Sidebar Collapse / Mobile Drawer Toggle (0ms, zero flicker)
+  // 2. Instant Sidebar Collapse / Mobile Drawer Toggle
   window.__toggleSidebarInstant = function() {
     try {
       var sb = document.querySelector('.app-sidebar');
@@ -92,7 +89,7 @@
     if (scrim) scrim.classList.remove('visible');
   };
 
-  // 3. Enter submits chat form directly (zero debounce race!)
+  // 3. Enter submits chat form directly (zero debounce race)
   document.addEventListener('keydown', function(e) {
     if (e.target && e.target.id === 'chat-input-textarea') {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -131,7 +128,7 @@
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('button, [role="button"]');
     if (!btn || btn.disabled || btn.classList.contains('is-submitting')) return;
-    if (btn.id === 'chat-send-btn') return; // handled by React is_chatting state
+    if (btn.id === 'chat-send-btn') return;
 
     var txt = (btn.textContent || '').trim().toLowerCase();
     var isAsyncAction = btn.getAttribute('data-action') === 'async' ||
@@ -149,7 +146,67 @@
     }
   }, true);
 
-  // 6. Re-sync sidebar & subtle page enter animation on SPA navigation (zero MutationObserver)
+  // 6. Smooth rAF-throttled 3D Cursor Tilt & Specular Glass Sheen
+  var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!prefersReduced) {
+    var TILT_SELECTOR = '.landing-feature-card, .landing-benchmark-card, [data-tilt-3d="true"]';
+    var activeCard = null;
+    var rafId = null;
+    var pendingEvent = null;
+
+    function resetCard(card) {
+      if (!card) return;
+      card.classList.remove('is-tilting');
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+      card.style.setProperty('--tz', '0px');
+      card.style.setProperty('--sheen-o', '0');
+    }
+
+    function applyTilt() {
+      rafId = null;
+      if (!pendingEvent || !activeCard) return;
+      var rect = activeCard.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      var x = pendingEvent.clientX - rect.left;
+      var y = pendingEvent.clientY - rect.top;
+      var px = Math.max(0, Math.min(1, x / rect.width));
+      var py = Math.max(0, Math.min(1, y / rect.height));
+
+      var maxDeg = rect.height > 320 ? 3.5 : 6.5;
+      var rx = (0.5 - py) * maxDeg * 2;
+      var ry = (px - 0.5) * maxDeg * 2;
+
+      activeCard.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+      activeCard.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+      activeCard.style.setProperty('--tz', '8px');
+      activeCard.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      activeCard.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      activeCard.style.setProperty('--sheen-o', '1');
+    }
+
+    document.addEventListener('pointermove', function(e) {
+      if (e.pointerType !== 'mouse') return;
+      var target = e.target && e.target.closest ? e.target.closest(TILT_SELECTOR) : null;
+      if (target !== activeCard) {
+        resetCard(activeCard);
+        activeCard = target;
+        if (activeCard) activeCard.classList.add('is-tilting');
+      }
+      if (activeCard) {
+        pendingEvent = e;
+        if (!rafId) rafId = requestAnimationFrame(applyTilt);
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', function() {
+      resetCard(activeCard);
+      activeCard = null;
+    });
+  }
+
+  // 7. Re-sync sidebar & subtle 3D page enter animation on SPA navigation
   var lastPath = window.location.pathname;
   function notifyRouteChange() {
     var nextPath = window.location.pathname;
