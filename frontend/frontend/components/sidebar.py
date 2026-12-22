@@ -135,12 +135,13 @@ def sidebar() -> rx.Component:
             rx.hstack(
                 rx.link(
                     rx.hstack(
-                        rx.box(
-                            rx.icon(tag="bot", size=17, color="#FFFFFF"),
-                            padding="0.42rem",
-                            border_radius=RADIUS_MD,
-                            background_color=ACCENT_COLOR,
+                        rx.image(
+                            src="/sparc-logo.svg",
+                            alt="SPARC Logo",
+                            width="32px",
+                            height="32px",
                             flex_shrink=0,
+                            display="block",
                         ),
                         rx.vstack(
                             rx.text(

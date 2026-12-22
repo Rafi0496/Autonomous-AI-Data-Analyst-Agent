@@ -40,15 +40,12 @@ def login_page() -> rx.Component:
                 rx.vstack(
                     # Header with Brand Mark
                     rx.vstack(
-                        rx.box(
-                            rx.icon(tag="bot", size=26, color="#ffffff"),
-                            padding="0.75rem",
-                            border_radius=RADIUS_FULL,
-                            background_color=ACCENT_COLOR,
-                            box_shadow=SHADOW_RAISED_SM,
-                            display="inline-flex",
-                            align_items="center",
-                            justify_content="center",
+                        rx.image(
+                            src="/sparc-logo.svg",
+                            alt="SPARC Logo",
+                            width="52px",
+                            height="52px",
+                            display="block",
                         ),
                         rx.text(
                             rx.cond(

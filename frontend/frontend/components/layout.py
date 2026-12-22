@@ -20,6 +20,18 @@ from frontend.theme import (
 )
 
 
+def sparc_logo_mark(size: str = "36px") -> rx.Component:
+    """Unique geometric SPARC brand emblem (4-point spark/prism + grounded orbit node)."""
+    return rx.image(
+        src="/sparc-logo.svg",
+        alt="SPARC Logo",
+        width=size,
+        height=size,
+        flex_shrink=0,
+        display="block",
+    )
+
+
 def flux_background_stage() -> rx.Component:
     """GPU-composited 3D Fluid Flux ambient glass orbs & orbital perspective ring."""
     return rx.box(
@@ -302,26 +314,20 @@ def top_status_bar(page_title: str = "") -> rx.Component:
 
 
 def landing_navbar() -> rx.Component:
-    """Clean, aligned landing navigation bar."""
+    """Edge-to-edge landing navigation bar: SPARC logo/title top-left, links centered, controls top-right."""
     return rx.box(
         rx.hstack(
-            # Left: Brand Logo & Title
+            # Left: Brand Logo & Title (flush top-leftmost)
             rx.link(
                 rx.hstack(
-                    rx.box(
-                        rx.icon(tag="bot", size=19, color="#FFFFFF"),
-                        padding="0.45rem",
-                        border_radius=RADIUS_MD,
-                        background_color=ACCENT_COLOR,
-                        flex_shrink=0,
-                    ),
+                    sparc_logo_mark("36px"),
                     rx.vstack(
                         rx.text(
                             "SPARC",
                             font_size="1.05rem",
                             font_weight="700",
                             color=TEXT_COLOR,
-                            letter_spacing="-0.02em",
+                            letter_spacing="0.04em",
                             line_height="1.15",
                         ),
                         rx.text(
@@ -338,11 +344,10 @@ def landing_navbar() -> rx.Component:
                 ),
                 href="/",
                 text_decoration="none",
+                flex_shrink=0,
             ),
 
-            rx.spacer(),
-
-            # Center: Anchor Links (Desktop)
+            # Center: Anchor Links (truly centered across full viewport width on desktop)
             rx.hstack(
                 rx.link("Upload", href="#upload-section", class_name="landing-nav-link"),
                 rx.link("Features", href="#features", class_name="landing-nav-link"),
@@ -350,11 +355,12 @@ def landing_navbar() -> rx.Component:
                 spacing="1",
                 align_items="center",
                 display=["none", "none", "flex"],
+                position="absolute",
+                left="50%",
+                transform="translateX(-50%)",
             ),
 
-            rx.spacer(),
-
-            # Right: Theme Toggle + Sign In + Get Started CTA
+            # Right: Theme Toggle + Sign In + Get Started CTA (flush top-rightmost)
             rx.hstack(
                 theme_toggle_button(),
                 rx.cond(
@@ -395,13 +401,14 @@ def landing_navbar() -> rx.Component:
                 ),
                 spacing="2",
                 align_items="center",
+                flex_shrink=0,
             ),
             width="100%",
-            max_width="1180px",
-            margin="0 auto",
-            padding_x="1.5rem",
-            padding_y="0.75rem",
+            padding_x="1rem",
+            padding_y="0.72rem",
+            justify_content="space-between",
             align_items="center",
+            position="relative",
         ),
         class_name="landing-navbar",
         width="100%",
