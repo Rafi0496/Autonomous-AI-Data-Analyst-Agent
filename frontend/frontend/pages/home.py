@@ -118,50 +118,47 @@ def pipeline_step(step_num: str, title: str, subtitle: str, description: str, ic
 
 def benchmark_launcher_card(name: str, file_name: str, rows_cols: str, description: str, icon: str) -> rx.Component:
     """Quick launcher card for preloaded industry benchmark datasets."""
-    return rx.box(
-        neu_card(
-            rx.vstack(
-                rx.hstack(
-                    rx.box(
-                        rx.icon(tag=icon, size=18, color=ACCENT_COLOR),
-                        padding="0.5rem",
-                        border_radius=RADIUS_MD,
-                        background_color=SURFACE_COLOR,
-                        box_shadow=SHADOW_RAISED_SM,
-                    ),
-                    rx.vstack(
-                        rx.text(name, font_size="0.9rem", font_weight="700", color=TEXT_COLOR),
-                        rx.text(rows_cols, font_size="0.72rem", color=TEXT_MUTED, font_weight="500"),
-                        spacing="0",
-                        align_items="flex-start",
-                    ),
-                    rx.spacer(),
-                    rx.icon(tag="arrow-up-right", size=15, color=TEXT_MUTED),
-                    width="100%",
-                    align_items="center",
+    return neu_card(
+        rx.vstack(
+            rx.hstack(
+                rx.box(
+                    rx.icon(tag=icon, size=18, color=ACCENT_COLOR),
+                    padding="0.5rem",
+                    border_radius=RADIUS_MD,
+                    background_color=SURFACE_COLOR,
+                    box_shadow=SHADOW_RAISED_SM,
                 ),
-                rx.text(
-                    description,
-                    font_size="0.775rem",
-                    color=TEXT_MUTED,
-                    line_height="1.45",
+                rx.vstack(
+                    rx.text(name, font_size="0.9rem", font_weight="700", color=TEXT_COLOR),
+                    rx.text(rows_cols, font_size="0.72rem", color=TEXT_MUTED, font_weight="500"),
+                    spacing="0",
+                    align_items="flex-start",
                 ),
-                rx.hstack(
-                    rx.text("Click to load & launch", font_size="0.72rem", color=ACCENT_COLOR, font_weight="600"),
-                    rx.icon(tag="play", size=11, color=ACCENT_COLOR),
-                    spacing="1",
-                    align_items="center",
-                    margin_top="0.25rem",
-                ),
-                spacing="2",
-                align_items="flex-start",
+                rx.spacer(),
+                rx.icon(tag="arrow-up-right", size=15, color=TEXT_MUTED),
                 width="100%",
+                align_items="center",
             ),
-            padding="1.15rem",
+            rx.text(
+                description,
+                font_size="0.775rem",
+                color=TEXT_MUTED,
+                line_height="1.45",
+            ),
+            rx.hstack(
+                rx.text("Click to load & launch", font_size="0.72rem", color=ACCENT_COLOR, font_weight="600"),
+                rx.icon(tag="play", size=11, color=ACCENT_COLOR),
+                spacing="1",
+                align_items="center",
+                margin_top="0.25rem",
+            ),
+            spacing="2",
+            align_items="flex-start",
             width="100%",
         ),
         class_name="landing-benchmark-card",
         on_click=AppState.quick_start_benchmark(file_name),
+        padding="1.15rem",
         width="100%",
     )
 
@@ -192,7 +189,7 @@ def home_page() -> rx.Component:
                     # Pill Badge
                     rx.box(
                         rx.hstack(
-                            rx.icon(tag="sparkles", size=13, color="var(--accent-2)"),
+                            rx.icon(tag="sparkles", size=13, color="var(--flux-cyan)"),
                             rx.text("AUTONOMOUS STATISTICAL AI AGENT • FACT-GROUNDED INTELLIGENCE", font_size="0.72rem"),
                             spacing="2",
                             align_items="center",

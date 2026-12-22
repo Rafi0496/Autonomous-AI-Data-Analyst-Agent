@@ -55,10 +55,10 @@ html.dark {
   --border-subtle: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(165, 180, 252, 0.28);
 
-  /* Flux Accent Palette */
+  /* Flux Accent Palette (prefixed so Radix Themes never shadows them) */
   --accent: #6366F1;
-  --accent-2: #06B6D4;
-  --accent-3: #A855F7;
+  --flux-cyan: #06B6D4;
+  --flux-violet: #A855F7;
   --accent-hover: #818CF8;
   --accent-subtle: rgba(99, 102, 241, 0.20);
   --accent-text: #FFFFFF;
@@ -150,22 +150,23 @@ html.dark {
   --radius-lg: 24px;
   --radius-xl: 28px;
   --radius-full: 9999px;
+  --ff-pill: 9999px;
 
-  /* Fluid Aurora Mesh & Ambient Orbs */
+  /* Fluid Aurora Mesh & Ambient Orbs (silky multi-stop gradients, 60fps zero blur cost) */
   --bg-backdrop:
     radial-gradient(ellipse 80% 60% at 12% 10%, rgba(99, 102, 241, 0.28) 0%, transparent 60%),
     radial-gradient(ellipse 70% 55% at 88% 18%, rgba(6, 182, 212, 0.22) 0%, transparent 58%),
     radial-gradient(ellipse 75% 60% at 75% 88%, rgba(168, 85, 247, 0.24) 0%, transparent 60%),
     radial-gradient(ellipse 65% 50% at 18% 85%, rgba(236, 72, 153, 0.14) 0%, transparent 58%),
     linear-gradient(155deg, #040612 0%, #090c22 52%, #060414 100%);
-  --navbar-bg: rgba(12, 15, 36, 0.56);
-  --sidebar-bg: linear-gradient(180deg, rgba(16, 20, 46, 0.68) 0%, rgba(9, 12, 30, 0.58) 100%);
-  --orb-1: radial-gradient(circle at 30% 30%, rgba(129, 140, 248, 0.58), rgba(79, 70, 229, 0.18) 55%, transparent 72%);
-  --orb-2: radial-gradient(circle at 35% 35%, rgba(34, 211, 238, 0.52), rgba(6, 182, 212, 0.15) 55%, transparent 72%);
-  --orb-3: radial-gradient(circle at 35% 30%, rgba(192, 132, 252, 0.48), rgba(147, 51, 234, 0.14) 55%, transparent 72%);
-  --orb-4: radial-gradient(circle at 40% 30%, rgba(244, 114, 182, 0.34), rgba(219, 39, 119, 0.10) 55%, transparent 72%);
-  --prism-stroke: rgba(165, 180, 252, 0.30);
-  --prism-fill: rgba(99, 102, 241, 0.08);
+  --navbar-bg: rgba(9, 12, 30, 0.80);
+  --sidebar-bg: linear-gradient(180deg, rgba(16, 20, 46, 0.72) 0%, rgba(9, 12, 30, 0.62) 100%);
+  --orb-1: radial-gradient(circle at 38% 36%, rgba(129, 140, 248, 0.42) 0%, rgba(79, 70, 229, 0.20) 36%, rgba(79, 70, 229, 0.05) 58%, transparent 72%);
+  --orb-2: radial-gradient(circle at 40% 38%, rgba(34, 211, 238, 0.36) 0%, rgba(6, 182, 212, 0.16) 36%, rgba(6, 182, 212, 0.04) 58%, transparent 72%);
+  --orb-3: radial-gradient(circle at 42% 38%, rgba(192, 132, 252, 0.36) 0%, rgba(147, 51, 234, 0.16) 36%, rgba(147, 51, 234, 0.04) 58%, transparent 72%);
+  --orb-4: radial-gradient(circle at 42% 36%, rgba(244, 114, 182, 0.28) 0%, rgba(219, 39, 119, 0.11) 36%, rgba(219, 39, 119, 0.02) 58%, transparent 72%);
+  --prism-stroke: rgba(165, 180, 252, 0.34);
+  --prism-fill: rgba(99, 102, 241, 0.09);
   --sheen-color: rgba(255, 255, 255, 0.12);
 }
 
@@ -208,8 +209,8 @@ html.light {
   --border-strong: rgba(79, 70, 229, 0.24);
 
   --accent: #4F46E5;
-  --accent-2: #0891B2;
-  --accent-3: #9333EA;
+  --flux-cyan: #0891B2;
+  --flux-violet: #9333EA;
   --accent-hover: #4338CA;
   --accent-subtle: rgba(79, 70, 229, 0.12);
   --accent-text: #FFFFFF;
@@ -284,14 +285,14 @@ html.light {
     radial-gradient(ellipse 75% 60% at 78% 88%, rgba(216, 180, 254, 0.42) 0%, transparent 60%),
     radial-gradient(ellipse 65% 50% at 16% 85%, rgba(251, 207, 232, 0.45) 0%, transparent 58%),
     linear-gradient(155deg, #F8FAFF 0%, #EEF2FF 50%, #F5F3FF 100%);
-  --navbar-bg: rgba(255, 255, 255, 0.64);
-  --sidebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(244, 247, 255, 0.58) 100%);
-  --orb-1: radial-gradient(circle at 30% 30%, rgba(129, 140, 248, 0.46), rgba(99, 102, 241, 0.12) 55%, transparent 72%);
-  --orb-2: radial-gradient(circle at 35% 35%, rgba(34, 211, 238, 0.44), rgba(6, 182, 212, 0.10) 55%, transparent 72%);
-  --orb-3: radial-gradient(circle at 35% 30%, rgba(192, 132, 252, 0.40), rgba(168, 85, 247, 0.10) 55%, transparent 72%);
-  --orb-4: radial-gradient(circle at 40% 30%, rgba(244, 114, 182, 0.34), rgba(236, 72, 153, 0.08) 55%, transparent 72%);
-  --prism-stroke: rgba(79, 70, 229, 0.24);
-  --prism-fill: rgba(99, 102, 241, 0.06);
+  --navbar-bg: rgba(248, 250, 255, 0.82);
+  --sidebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 247, 255, 0.66) 100%);
+  --orb-1: radial-gradient(circle at 38% 36%, rgba(129, 140, 248, 0.34) 0%, rgba(99, 102, 241, 0.15) 36%, rgba(99, 102, 241, 0.03) 58%, transparent 72%);
+  --orb-2: radial-gradient(circle at 40% 38%, rgba(34, 211, 238, 0.32) 0%, rgba(6, 182, 212, 0.14) 36%, rgba(6, 182, 212, 0.03) 58%, transparent 72%);
+  --orb-3: radial-gradient(circle at 42% 38%, rgba(192, 132, 252, 0.30) 0%, rgba(168, 85, 247, 0.12) 36%, rgba(168, 85, 247, 0.03) 58%, transparent 72%);
+  --orb-4: radial-gradient(circle at 42% 36%, rgba(244, 114, 182, 0.26) 0%, rgba(236, 72, 153, 0.10) 36%, rgba(236, 72, 153, 0.02) 58%, transparent 72%);
+  --prism-stroke: rgba(79, 70, 229, 0.28);
+  --prism-fill: rgba(99, 102, 241, 0.07);
   --sheen-color: rgba(255, 255, 255, 0.55);
 }
 
@@ -334,9 +335,12 @@ body::before {
   background: var(--bg-backdrop);
 }
 
-.radix-themes {
+.radix-themes,
+.radix-themes[data-radius] {
   background-color: transparent !important;
   color: var(--text-primary) !important;
+  /* Override Radix Themes' data-radius="medium" reset (--radius-full: 0px) so every pill/button stays oval */
+  --radius-full: 9999px !important;
 }
 
 /* =====================================================================
@@ -356,7 +360,6 @@ body::before {
 .flux-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(2px);
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
@@ -463,15 +466,15 @@ body::before {
 
 .hero-prism-wrap {
   position: absolute;
-  top: -18px;
+  top: 28px;
   left: 50%;
-  width: 240px;
-  height: 240px;
-  margin-left: -120px;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
   pointer-events: none;
   z-index: 0;
   perspective: 900px;
-  opacity: 0.72;
+  opacity: 0.85;
 }
 
 .hero-prism-cube {
@@ -628,7 +631,7 @@ button,
 .neu-btn-ghost,
 .neu-icon-button,
 [data-oval-btn="true"] {
-  border-radius: var(--radius-full) !important;
+  border-radius: 9999px !important;
   position: relative;
   overflow: hidden;
   transform: translate3d(0, 0, 0);
@@ -674,6 +677,8 @@ button,
   box-shadow: var(--btn-primary-shadow) !important;
   font-weight: 600 !important;
   cursor: pointer;
+  height: auto;
+  min-height: 36px;
 }
 .neu-btn-primary:hover {
   transform: translate3d(0, -2px, 0) scale(1.02);
@@ -695,6 +700,8 @@ button,
   box-shadow: var(--btn-glass-shadow) !important;
   font-weight: 500 !important;
   cursor: pointer;
+  height: auto;
+  min-height: 36px;
 }
 .neu-btn-secondary:hover {
   border-color: var(--glass-border-strong) !important;
@@ -725,7 +732,7 @@ button,
 
 /* Exempt Radix Select trigger / close icons from loud hover scale */
 .rt-SelectTrigger {
-  border-radius: var(--radius-full) !important;
+  border-radius: 9999px !important;
   background: var(--glass-sunken) !important;
   border: 1px solid var(--glass-border) !important;
   color: var(--text-primary) !important;
@@ -738,7 +745,7 @@ button:focus-visible,
 .neu-btn-primary:focus-visible,
 .neu-btn-secondary:focus-visible,
 .sidebar-nav-item:focus-visible {
-  outline: 2px solid var(--accent-2) !important;
+  outline: 2px solid var(--flux-cyan) !important;
   outline-offset: 2px !important;
 }
 
@@ -783,7 +790,7 @@ button:focus-visible,
   color: var(--text-secondary) !important;
   text-decoration: none !important;
   padding: 0.45rem 1rem;
-  border-radius: var(--radius-full);
+  border-radius: 9999px;
   transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-spring);
 }
 .landing-nav-link:hover {
@@ -796,8 +803,8 @@ button:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.38rem 1.05rem;
-  border-radius: var(--radius-full);
+  padding: 0.42rem 1.15rem;
+  border-radius: 9999px;
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur-sm);
   -webkit-backdrop-filter: var(--glass-blur-sm);
@@ -805,7 +812,7 @@ button:focus-visible,
   border: 1px solid var(--glass-border);
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--accent-2);
+  color: var(--flux-cyan);
   letter-spacing: 0.04em;
   animation: badgeFloat3D 6s ease-in-out infinite;
 }
@@ -847,7 +854,7 @@ button:focus-visible,
   backdrop-filter: var(--glass-blur-sm);
   -webkit-backdrop-filter: var(--glass-blur-sm);
   box-shadow: var(--shadow-inset) !important;
-  border-radius: var(--radius-full) !important;
+  border-radius: 9999px !important;
   border: 1px solid var(--glass-border) !important;
   transition: border-color var(--dur-hover) ease, box-shadow var(--dur-hover) ease !important;
   width: 100%;
@@ -855,7 +862,7 @@ button:focus-visible,
   align-items: center;
 }
 .neu-input-container:focus-within {
-  border-color: var(--accent-2) !important;
+  border-color: var(--flux-cyan) !important;
   box-shadow: var(--shadow-inset-deep) !important;
 }
 
@@ -997,7 +1004,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .sidebar-nav-item {
-  border-radius: var(--radius-full) !important;
+  border-radius: 9999px !important;
   border: 1px solid transparent;
   transition: transform var(--dur-hover) var(--ease-spring), background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
@@ -1019,7 +1026,7 @@ input::placeholder, textarea::placeholder {
 }
 .sidebar-nav-item.active svg,
 .sidebar-nav-item[aria-current="page"] svg {
-  color: var(--accent-2) !important;
+  color: var(--flux-cyan) !important;
 }
 
 /* Mobile Sidebar Drawer (<900px) */
