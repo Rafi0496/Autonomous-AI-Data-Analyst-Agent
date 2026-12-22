@@ -12,6 +12,7 @@ from frontend.state import AppState, RecentJobModel
 from frontend.theme import (
     ACCENT_COLOR,
     ACCENT_HOVER,
+    FONT_SANS,
     FONT_SERIF,
     RADIUS_FULL,
     RADIUS_LG,
@@ -190,7 +191,7 @@ def home_page() -> rx.Component:
                     rx.box(
                         rx.hstack(
                             rx.icon(tag="sparkles", size=13, color="var(--flux-cyan)"),
-                            rx.text("AUTONOMOUS STATISTICAL AI AGENT • FACT-GROUNDED INTELLIGENCE", font_size="0.72rem"),
+                            rx.text("SPARC • FACT-GROUNDED INTELLIGENCE", font_size="0.72rem"),
                             spacing="2",
                             align_items="center",
                         ),
@@ -200,14 +201,13 @@ def home_page() -> rx.Component:
 
                 # Main Hero Headline
                 rx.text(
-                    "Autonomous AI Data Analyst",
-                    font_family=FONT_SERIF,
-                    font_size=rx.breakpoints(initial="2.4rem", sm="3.4rem", md="4rem"),
-                    font_weight="400",
-                    color=TEXT_COLOR,
-                    letter_spacing="-0.03em",
+                    "SPARC",
+                    font_family=FONT_SANS,
+                    font_size=rx.breakpoints(initial="3.5rem", sm="4.8rem", md="5.8rem"),
+                    font_weight="800",
+                    letter_spacing="0.10em",
                     text_align="center",
-                    line_height="1.1",
+                    line_height="1.02",
                     max_width="850px",
                     class_name="landing-hero-title",
                 ),
