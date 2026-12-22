@@ -53,7 +53,7 @@ def login_page() -> rx.Component:
                         rx.text(
                             rx.cond(
                                 AppState.auth_mode == "login",
-                                "Sign In to AutoAnalyst",
+                                "Sign In to SPARC",
                                 "Create Analyst Account",
                             ),
                             font_family=FONT_SERIF,

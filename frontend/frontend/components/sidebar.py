@@ -144,7 +144,7 @@ def sidebar() -> rx.Component:
                         ),
                         rx.vstack(
                             rx.text(
-                                "AutoAnalyst",
+                                "SPARC",
                                 font_size="0.98rem",
                                 font_weight="700",
                                 color=TEXT_COLOR,

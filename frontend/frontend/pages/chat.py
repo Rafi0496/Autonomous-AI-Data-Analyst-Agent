@@ -63,7 +63,7 @@ def render_message_bubble(msg: ChatMessageModel) -> rx.Component:
                     # Header: sender name + verification badge
                     rx.hstack(
                         rx.text(
-                            rx.cond(is_user, "You", "Autonomous Analyst"),
+                            rx.cond(is_user, "You", "SPARC"),
                             font_size="0.75rem",
                             font_weight="600",
                             color=rx.cond(is_user, ACCENT_COLOR, TEXT_COLOR),

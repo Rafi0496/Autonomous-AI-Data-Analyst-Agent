@@ -1,4 +1,4 @@
-"""Landing Page for AutoAnalyst: Professional Project Overview, Complete Feature Showcase, Quick Dataset Upload, and Get Started Entry."""
+"""Landing Page for SPARC: Professional Project Overview, Complete Feature Showcase, Quick Dataset Upload, and Get Started Entry."""
 from typing import Any, Dict
 import reflex as rx
 from frontend.components.layout import landing_layout
@@ -164,7 +164,7 @@ def benchmark_launcher_card(name: str, file_name: str, rows_cols: str, descripti
 
 
 def home_page() -> rx.Component:
-    """Complete, Professional Landing Page for AutoAnalyst."""
+    """Complete, Professional Landing Page for SPARC."""
     return landing_layout(
         rx.vstack(
             # =========================================================
@@ -501,7 +501,7 @@ def home_page() -> rx.Component:
                         letter_spacing="0.1em",
                     ),
                     rx.text(
-                        "Everything Built Into AutoAnalyst",
+                        "Everything Built Into SPARC",
                         font_family=FONT_SERIF,
                         font_size=rx.breakpoints(initial="1.6rem", sm="2.2rem"),
                         font_weight="400",
@@ -583,7 +583,7 @@ def home_page() -> rx.Component:
                         letter_spacing="0.1em",
                     ),
                     rx.text(
-                        "How AutoAnalyst Solves Your Data",
+                        "How SPARC Solves Your Data",
                         font_family=FONT_SERIF,
                         font_size=rx.breakpoints(initial="1.6rem", sm="2.2rem"),
                         font_weight="400",
@@ -739,7 +739,7 @@ def home_page() -> rx.Component:
             # =========================================================
             rx.hstack(
                 rx.text(
-                    "AutoAnalyst © 2026 • Autonomous AI Data Analyst Agent. Built for deterministic, hallucination-free data science.",
+                    "SPARC © 2026 • Autonomous AI Data Analyst Agent. Built for deterministic, hallucination-free data science.",
                     font_size="0.775rem",
                     color=TEXT_MUTED,
                 ),

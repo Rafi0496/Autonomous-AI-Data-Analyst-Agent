@@ -1652,7 +1652,7 @@ class AppState(rx.State):
             ds_context = f" I see '{self.selected_dataset_name}' is currently loaded." if (self.selected_dataset_id and self.selected_dataset_name != "No dataset selected") else " You can upload a dataset or select one of the preloaded benchmarks to begin."
             self.chat_messages.append(ChatMessageModel(
                 role="assistant",
-                content=f"Hello! I am your Autonomous Data Analyst Agent.{ds_context} I perform deterministic data cleaning, hypothesis testing, anomaly detection, and grounded synthesis with citation verification. How can I help you investigate your data today?",
+                content=f"Hello! I am SPARC, your Autonomous Data Analyst Agent.{ds_context} I perform deterministic data cleaning, hypothesis testing, anomaly detection, and grounded synthesis with citation verification. How can I help you investigate your data today?",
                 evidence=[],
                 verification_is_valid=True,
                 verification_summary="Assistant Ready"
