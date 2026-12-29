@@ -475,6 +475,7 @@ def app_layout(page_title: str, content: rx.Component, max_width: str = "1080px"
             width="100%",
             min_height="100vh",
             align_items="stretch",
+            class_name="workspace-shell-enter",
         ),
         background_color="transparent",
         color=TEXT_COLOR,

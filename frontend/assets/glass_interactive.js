@@ -1,14 +1,17 @@
 /**
- * Autonomous AI Data Analyst — Fluid Flux Glass Interaction & 3D Tilt Engine
+ * SPARC — Fluid Flux Glass Interaction, Persistent Ambient Stage & Smooth Navigation Engine
  * - Single source of truth theme (html[data-theme] + Reflex localStorage 'theme')
- * - Instant 0ms sidebar collapse & mobile drawer
+ * - Persistent wall-clock-synced 3D ambient glass stage (never resets on route switches)
+ * - Seamless zero-glitch SPA transitions (top hairline progress bar + gentle exit/enter fade, zero double-flash)
+ * - Zero-flash sidebar collapse sync via html[data-sidebar]
  * - Zero-debounce chat Enter submit
  * - rAF-throttled interactive 3D cursor tilt + specular sheen on glass cards
  */
 (function() {
+  var html = document.documentElement;
+
   function applyTheme(theme) {
     var t = theme === 'light' ? 'light' : 'dark';
-    var html = document.documentElement;
     html.setAttribute('data-theme', t);
     html.classList.remove('light', 'dark');
     html.classList.add(t);
@@ -19,31 +22,81 @@
     } catch (e) {}
   }
 
+  function applySidebarAttr(collapsed) {
+    html.setAttribute('data-sidebar', collapsed ? 'collapsed' : 'expanded');
+    var sb = document.querySelector('.app-sidebar');
+    if (sb && window.innerWidth > 900) {
+      sb.classList.toggle('collapsed', collapsed);
+    }
+  }
+
   // 0. Sync theme & sidebar immediately on load
   try {
     var savedTheme = localStorage.getItem('aa_theme_mode') || localStorage.getItem('theme') || 'dark';
     applyTheme(savedTheme);
+    applySidebarAttr(localStorage.getItem('aa_sidebar_collapsed') === 'true');
   } catch (e) {}
 
   function restoreSidebarState() {
     try {
-      var sb = document.querySelector('.app-sidebar');
-      if (sb && window.innerWidth > 900) {
-        sb.classList.toggle('collapsed', localStorage.getItem('aa_sidebar_collapsed') === 'true');
-      }
+      applySidebarAttr(localStorage.getItem('aa_sidebar_collapsed') === 'true');
     } catch (e) {}
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', restoreSidebarState);
-  } else {
+  // 0b. Mount ONE persistent 3D ambient orb stage outside React so orbs never jump/teleport on route changes
+  function ensurePersistentFluxStage() {
+    if (!document.body || document.getElementById('sparc-persistent-flux')) return;
+    var stage = document.createElement('div');
+    stage.id = 'sparc-persistent-flux';
+    stage.className = 'flux-bg-stage';
+    stage.setAttribute('aria-hidden', 'true');
+
+    var now = Date.now();
+    var specs = [
+      { cls: 'flux-orb flux-orb-1', period: 22000 },
+      { cls: 'flux-orb flux-orb-2', period: 26000 },
+      { cls: 'flux-orb flux-orb-3', period: 24000 },
+      { cls: 'flux-orb flux-orb-4', period: 20000 },
+      { cls: 'flux-ring-3d', period: 34000 }
+    ];
+    for (var i = 0; i < specs.length; i++) {
+      var node = document.createElement('div');
+      node.className = specs[i].cls;
+      node.style.animationDelay = '-' + (now % specs[i].period) + 'ms';
+      stage.appendChild(node);
+    }
+    document.body.insertBefore(stage, document.body.firstChild);
+    html.classList.add('has-persistent-flux');
+  }
+
+  // 0c. Sleek top liquid progress hairline shown only during slow (>70ms) lazy route chunk loads
+  function ensureRouteBar() {
+    if (!document.body) return null;
+    var bar = document.getElementById('sparc-route-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'sparc-route-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
+  function initPersistentChrome() {
+    ensurePersistentFluxStage();
+    ensureRouteBar();
     restoreSidebarState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPersistentChrome);
+  } else {
+    initPersistentChrome();
   }
 
   // 1. Atomic Instant Theme Toggle (0ms, zero inversion)
   window.__toggleThemeInstant = function() {
     try {
-      var html = document.documentElement;
       var current = html.getAttribute('data-theme') || 'dark';
       var next = current === 'dark' ? 'light' : 'dark';
 
@@ -60,6 +113,7 @@
   };
 
   // 2. Instant Sidebar Collapse / Mobile Drawer Toggle
+  var sbAnimTimer = null;
   window.__toggleSidebarInstant = function() {
     try {
       var sb = document.querySelector('.app-sidebar');
@@ -71,8 +125,13 @@
         sb.classList.toggle('mobile-open', opening);
         if (scrim) scrim.classList.toggle('visible', opening);
       } else {
-        var collapsed = !sb.classList.contains('collapsed');
-        sb.classList.toggle('collapsed', collapsed);
+        var collapsed = html.getAttribute('data-sidebar') !== 'collapsed';
+        html.classList.add('sidebar-animating');
+        clearTimeout(sbAnimTimer);
+        applySidebarAttr(collapsed);
+        sbAnimTimer = setTimeout(function() {
+          html.classList.remove('sidebar-animating');
+        }, 250);
         try {
           localStorage.setItem('aa_sidebar_collapsed', collapsed ? 'true' : 'false');
         } catch (e) {}
@@ -107,9 +166,54 @@
     }
   });
 
-  // 4. Instant Optimistic Sidebar Highlight + auto-close mobile drawer
+  // 4. Instant Route Feedback, Optimistic Nav Highlight & Auto-Close Mobile Drawer
+  var routeBarTimer = null;
+  var routeSafetyTimer = null;
+  var publicExitTimer = null;
+
+  function isPublicPath(p) {
+    return p === '/' || p === '/login';
+  }
+
+  function startRouteFeedback(fromPath, toPath) {
+    if (isPublicPath(fromPath) && !isPublicPath(toPath)) {
+      html.classList.add('from-public-route');
+      clearTimeout(publicExitTimer);
+      publicExitTimer = setTimeout(function() {
+        html.classList.remove('from-public-route');
+      }, 1500);
+    }
+    html.classList.add('is-route-loading');
+    clearTimeout(routeBarTimer);
+    clearTimeout(routeSafetyTimer);
+    routeBarTimer = setTimeout(function() {
+      var bar = ensureRouteBar();
+      if (bar && html.classList.contains('is-route-loading')) {
+        bar.classList.remove('done');
+        bar.classList.add('active');
+      }
+    }, 70);
+    routeSafetyTimer = setTimeout(finishRouteFeedback, 4000);
+  }
+
+  function finishRouteFeedback() {
+    clearTimeout(routeBarTimer);
+    clearTimeout(routeSafetyTimer);
+    html.classList.remove('is-route-loading');
+    var bar = document.getElementById('sparc-route-bar');
+    if (bar && bar.classList.contains('active')) {
+      bar.classList.remove('active');
+      bar.classList.add('done');
+      setTimeout(function() {
+        if (!html.classList.contains('is-route-loading')) {
+          bar.classList.remove('done');
+        }
+      }, 320);
+    }
+  }
+
   document.addEventListener('click', function(e) {
-    var item = e.target.closest('.sidebar-nav-item');
+    var item = e.target && e.target.closest ? e.target.closest('.sidebar-nav-item') : null;
     if (item) {
       var activeItems = document.querySelectorAll('.sidebar-nav-item.active');
       for (var i = 0; i < activeItems.length; i++) {
@@ -122,11 +226,26 @@
         window.__closeMobileSidebar();
       }
     }
+
+    // Trigger smooth outgoing feedback for internal route links (no delay, zero hijack)
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    if (link.target === '_blank' || link.hasAttribute('download')) return;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#') return;
+    try {
+      var url = new URL(href, window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname !== window.location.pathname) {
+        startRouteFeedback(window.location.pathname, url.pathname);
+      }
+    } catch (err) {}
   }, true);
 
   // 5. Targeted loading spinner only on true async action buttons
   document.addEventListener('click', function(e) {
-    var btn = e.target.closest('button, [role="button"]');
+    var btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
     if (!btn || btn.disabled || btn.classList.contains('is-submitting')) return;
     if (btn.id === 'chat-send-btn') return;
 
@@ -206,21 +325,27 @@
     });
   }
 
-  // 7. Re-sync sidebar & subtle 3D page enter animation on SPA navigation
+  // 7. Clean Route Arrival (NO stripping/re-adding .page-transition — zero double-flash!)
   var lastPath = window.location.pathname;
   function notifyRouteChange() {
     var nextPath = window.location.pathname;
     if (nextPath === lastPath) return;
+    var prevPath = lastPath;
     lastPath = nextPath;
-    requestAnimationFrame(function() {
-      restoreSidebarState();
-      var container = document.querySelector('.page-transition');
-      if (!container) return;
-      container.classList.remove('page-transition');
-      requestAnimationFrame(function() {
-        container.classList.add('page-transition');
-      });
-    });
+
+    if (isPublicPath(prevPath) && !isPublicPath(nextPath)) {
+      html.classList.add('from-public-route');
+    }
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    ensurePersistentFluxStage();
+    restoreSidebarState();
+    finishRouteFeedback();
+    clearTimeout(publicExitTimer);
+    publicExitTimer = setTimeout(function() {
+      html.classList.remove('from-public-route');
+    }, 340);
   }
 
   window.addEventListener('popstate', notifyRouteChange);
